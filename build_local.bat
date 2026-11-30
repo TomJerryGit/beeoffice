@@ -32,7 +32,15 @@ if not defined VER (
 )
 echo [INFO] Version: %VER%
 
-if exist "dist\BeeOffice\.beeoffice_cache" rmdir /s /q "dist\BeeOffice\.beeoffice_cache"
+taskkill /f /im BeeOffice.exe >nul 2>nul
+taskkill /f /im QtWebEngineProcess.exe >nul 2>nul
+"%PY%" -c "import shutil,pathlib; shutil.rmtree(pathlib.Path('dist')/'BeeOffice'/'.beeoffice_cache', ignore_errors=True)" >nul 2>nul
+for /L %%i in (1,1,10) do (
+    if not exist "dist\BeeOffice\.beeoffice_cache" goto cache_clean
+    rmdir /s /q "dist\BeeOffice\.beeoffice_cache" >nul 2>nul
+    timeout /t 1 /nobreak >nul
+)
+:cache_clean
 "%PY%" build.py
 if errorlevel 1 (
     echo [ERROR] build failed.
