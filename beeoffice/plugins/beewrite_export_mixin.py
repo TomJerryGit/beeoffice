@@ -294,30 +294,40 @@ class ExportMixin:
           - 增加 PermissionError 友好提示（文件被 WPS/Word 占用）
           - 保存失败时不更新 _current_file_path（避免状态污染）
         """
+        import os as _os
+        import tempfile as _tempfile
+        tmp_path = None
         try:
+            # 原子保存：先写同目录临时文件，成功后 os.replace 覆盖目标。
+            # 任何中途失败都不会破坏原文件。
+            parent = str(Path(path).parent) or "."
+            fd, tmp_path = _tempfile.mkstemp(
+                prefix=".beeoffice_", suffix=".docx", dir=parent
+            )
+            _os.close(fd)
             if self._edit_mode == "rich_text":
-                self._rich_to_docx(path)
+                self._rich_to_docx(tmp_path)
             else:
                 from beeoffice.plugins.bee_export import export_to_docx
                 content = self.get_rendered_content()
-                if not export_to_docx(content, path):
+                if not export_to_docx(content, tmp_path):
                     QMessageBox.warning(self, tr("auto.beewrite_export_mixin.3e3c8068", "失败"), tr("auto.beewrite_export_mixin.b3368086", "无法生成 Word 文档"))
                     return False
                 # md 路径由独立函数生成并保存，页眉/页脚只能事后补写
-                # （python-docx 没有"从外部注入"的入口）。
                 if (getattr(self, "_header_text", "")
                         or getattr(self, "_footer_text", "")):
                     try:
                         from docx import Document
-                        _doc = Document(path)
+                        _doc = Document(tmp_path)
                         if self._apply_header_footer(_doc):
-                            _doc.save(path)
+                            _doc.save(tmp_path)
                     except Exception as e:
                         logging.error(f"md 导出后补写页眉页脚失败: {e}")
 
+            _os.replace(tmp_path, path)
+            tmp_path = None
+
             # ---------- v5.0.2：同步文件路径到 rich_editor ----------
-            # ★ v5.0.5：只有到这里才说明文件已写入成功，
-            #          才更新内部状态（避免失败污染 _current_file_path）
             if hasattr(self, "set_current_file_path"):
                 self.set_current_file_path(path)
 
@@ -382,6 +392,14 @@ class ExportMixin:
                    "内容已写入恢复快照，重启 BeeOffice 可尝试恢复。").format(e=e)
             )
             return False
+
+        finally:
+            if tmp_path:
+                try:
+                    if _os.path.exists(tmp_path):
+                        _os.unlink(tmp_path)
+                except Exception:
+                    pass
 
     # ==================================================================
     # 导出 PDF
