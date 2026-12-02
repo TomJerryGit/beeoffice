@@ -68,6 +68,11 @@ def _read_sha_file(zip_path: Path) -> str:
     return parts[0] if parts else ""
 
 
+def sha256_matches(actual: str, expected: str) -> bool:
+    """比较 SHA-256；大小写不敏感（sha256sum 输出常为大写）。"""
+    return bool(actual) and bool(expected) and actual.lower() == expected.lower()
+
+
 def verify_zip(zip_path, commit: str = "HEAD", commit_time=None,
                expected_locale_keys: int = MIN_EN_LOCALE_KEYS) -> dict:
     """
@@ -90,7 +95,7 @@ def verify_zip(zip_path, commit: str = "HEAD", commit_time=None,
     expected_sha = _read_sha_file(zip_path)
     checks.append({
         "name": "SHA-256 与 .sha256 一致",
-        "ok": bool(expected_sha) and actual_sha == expected_sha,
+        "ok": sha256_matches(actual_sha, expected_sha),
         "detail": f"zip={actual_sha[:16]}… sha_file={expected_sha[:16]}…",
     })
 

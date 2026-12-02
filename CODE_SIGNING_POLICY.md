@@ -1,5 +1,9 @@
 # Code Signing Policy
 
+> **当前决策（2026-12-01）**：无 Authenticode 证书预算，发布不再做 Windows 代码签名；
+> 产物按 **Unsigned** 分发，以 sha256/SBOM/Release Notes 校验。本文件保留为历史政策，
+> 不代表当前发布流程会签名。
+
 **Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).**
 
 Project: BeeOffice  

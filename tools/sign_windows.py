@@ -9,6 +9,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
+#: Authenticode 只签 PE/安装器；ZIP 必须在 exe 签名后重新打包。
+SIGNABLE_SUFFIXES = {".exe", ".dll", ".pyd", ".msi"}
+
 
 def find_signtool() -> str | None:
     kits = Path(r"C:\Program Files (x86)\Windows Kits\10\bin")
@@ -55,6 +58,12 @@ def main() -> int:
         if not path.is_file():
             print(f"❌ 待签名文件不存在：{path}")
             return 1
+        if path.suffix.lower() not in SIGNABLE_SUFFIXES:
+            print(
+                f"❌ 不支持的签名对象：{path}（Authenticode 只能签 "
+                f"{', '.join(sorted(SIGNABLE_SUFFIXES))}；ZIP 请在签名后重打包）"
+            )
+            return 2
         print(f"签名：{path}")
         completed = subprocess.run(cmd + [str(path)])
         if completed.returncode != 0:

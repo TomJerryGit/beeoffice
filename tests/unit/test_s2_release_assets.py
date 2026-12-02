@@ -20,7 +20,9 @@ def test_release_workflow_uses_python_tools():
     assert workflow.is_file()
     text = workflow.read_text(encoding="utf-8")
     assert "build_installer.py" in text
-    assert "sign_windows.py" in text
+    assert "release_check.py" in text
+    # 2026-12-01 决策：不做 Windows Authenticode，发布流程不调用签名脚本。
+    assert "sign_windows.py" not in text
 
 
 def test_update_entry_exists():

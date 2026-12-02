@@ -29,7 +29,6 @@ ROOT = Path(__file__).resolve().parents[1]
 ZIP_TEMPLATE = "BeeOffice-v{version}-windows.zip"
 SETUP_TEMPLATE = "BeeOffice-Setup-v{version}.exe"
 REQUIRED_NOTES = (
-    "未签名",
     "未做 Windows 10/11 干净机安装验收",
     "Windows 11 未验证",
 )
@@ -65,6 +64,18 @@ def check_hash_file(path: Path) -> list[str]:
     return errors
 
 
+def check_installer_freshness(setup_path: Path) -> list[str]:
+    """安装器必须晚于当前 dist exe；否则是把旧安装器配新包。"""
+    exe = ROOT / "dist" / "BeeOffice" / "BeeOffice.exe"
+    if not exe.is_file() or not setup_path.is_file():
+        return []
+    if setup_path.stat().st_mtime + 2 < exe.stat().st_mtime:
+        return [
+            "安装器早于 dist/BeeOffice/BeeOffice.exe，需重新构建安装器"
+        ]
+    return []
+
+
 def check_zip(path: Path) -> list[str]:
     errors: list[str] = []
     if not path.is_file():
@@ -97,12 +108,15 @@ def check_signature(path: Path) -> str:
         return "Unknown"
 
 
-def check_notes(version: str) -> list[str]:
+def check_notes(version: str, require_signed: bool = False) -> list[str]:
     path = ROOT / "docs" / f"release-notes-v{version}.md"
     if not path.is_file():
         return [f"缺少 Release Notes: {path}"]
     text = path.read_text(encoding="utf-8")
     errors = [f"Release Notes 缺少披露: {phrase}" for phrase in REQUIRED_NOTES if phrase not in text]
+    signature_phrase = "签名状态：已签名" if require_signed else "签名状态：未签名"
+    if signature_phrase not in text:
+        errors.append(f"Release Notes 缺少签名状态披露: {signature_phrase}")
     return errors
 
 
@@ -183,10 +197,11 @@ def main(argv=None) -> int:
 
     errors: list[str] = []
     errors += check_changelog(version)
-    errors += check_notes(version)
+    errors += check_notes(version, require_signed=args.require_signed)
     errors += check_hash_file(zip_path)
     errors += check_hash_file(setup_path)
     errors += check_zip(zip_path)
+    errors += check_installer_freshness(setup_path)
 
     sig = check_signature(setup_path)
     print(f"安装包签名状态: {sig}")

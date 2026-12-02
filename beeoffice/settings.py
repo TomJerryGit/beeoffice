@@ -279,6 +279,11 @@ class AppSettings:
                         self.pexels_api_key
                     ),
                 }, f, indent=2, ensure_ascii=False)
+            # 设置文件含凭据（DPAPI/b64），POSIX 下收紧到 0600。
+            try:
+                os.chmod(tmp_path, 0o600)
+            except OSError:
+                pass
             # 只有完整写完才替换正式文件
             os.replace(tmp_path, self.path)
             return True

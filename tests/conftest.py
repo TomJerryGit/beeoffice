@@ -296,80 +296,60 @@ def beeshow_view(qtbot):
 
 @pytest.fixture(scope="session", autouse=True)
 def _cleanup_webengine_at_session_end():
-    """
-    会话结束时清理 QtWebEngine，减轻以下警告：
+    """保留 fixture 名称；QtWebEngine 会话级手动清理已停用。
 
-        Release of profile requested but WebEnginePage still not deleted.
-        Expect troubles !
+    历史实现会在 session 结束时遍历 app.allWidgets() 并对
+    QWebEngineView/page 调 deleteLater，以消除 profile 警告。Qt 6.12 下
+    pytest-qt 已先销毁 Python 包装对象，再访问会触发原生 access violation
+    （不是 Python 异常，try/except 拦不住）。
 
-    v5.0.6（CI 友好）：不再依赖 pytest-qt 的 qapp fixture。
-        - 未安装 PySide6 时直接跳过，纯逻辑测试（公式引擎、设置迁移等）
-          可以在没有 GUI 依赖的机器 / CI 容器里运行。
-        - 通过 QApplication.instance() 判断是否真的有 GUI 环境，
-          避免"为了跑一条公式测试先装 200MB Qt"。
-
-    背景：
-      QWebEngineProfile 是全局单例，持有所有 QWebEngineView 的 page 引用。
-      page 的销毁走 deleteLater + 事件循环，异步完成。
-      pytest 退出太快，事件循环没跑完，profile 清理时发现 page 还在，
-      就报上述警告。
-
-    本 fixture 在会话结束时：
-      1. 跑几轮事件循环 + DeferredDelete，让 pending deleteLater 执行
-      2. 遍历 QApplication 里所有 QWebEngineView，主动 deleteLater 其 page
-      3. 再跑几轮事件循环
-
-    说明：
-      - 这是 best-effort，不保证 100% 消除警告
-      - 警告本身无害，只影响 stderr 可读性
-      - 若 QtWebEngine 版本/平台差异导致仍报，可在 run_tests.bat
-        里把 stderr 重定向到 tests/stderr.log
+    现在清理交给每个用例的 qtbot 销毁 + 进程退出兜底（见
+    pytest_sessionfinish/pytest_unconfigure）；这里不再触碰已 teardown 的
+    WebEngine 对象。
     """
     yield
+    return
 
-    # 没有 GUI 依赖时直接跳过（纯逻辑测试不需要 Qt）
-    try:
-        import time
-        from PySide6.QtCore import QEvent, QCoreApplication
-        from PySide6.QtWidgets import QApplication
-    except ImportError:
+
+def pytest_sessionfinish(session, exitstatus):
+    """记录 pytest 结果；QtWebEngine 的析构兜底在 unconfigure 执行。"""
+    global _QT_WEBENGINE_EXIT_STATUS
+    import sys
+
+    if "PySide6.QtWebEngineWidgets" in sys.modules:
+        _QT_WEBENGINE_EXIT_STATUS = int(exitstatus)
+
+
+def pytest_unconfigure(config):
+    """在 pytest 打印完 summary 后跳过 QWebEngineProfile 析构。
+
+    Qt 6.12 下解释器退出阶段会在 QWebEngineProfile 销毁时触发 access violation
+    （进程 0xC0000005），把“1755 passed”判成失败。sessionfinish 已保存 exitstatus，
+    且 coverage 的 sessionfinish 报告已生成；这里只跳过 Qt 析构。
+    """
+    global _QT_WEBENGINE_EXIT_STATUS
+    if _QT_WEBENGINE_EXIT_STATUS is None:
         return
-    if QApplication.instance() is None:
-        return
+    import os
+    import sys
 
-    def _drain(rounds=10, delay=0.05):
-        """跑几轮事件循环 + DeferredDelete，让 pending deleteLater 执行。"""
-        for _ in range(rounds):
-            QCoreApplication.processEvents()
-            QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
-            time.sleep(delay)
-            QCoreApplication.processEvents()
+    print(
+        "[QtWebEngine] exit workaround: skip profile destructor after tests",
+        flush=True,
+    )
+    sys.stdout.flush()
+    sys.stderr.flush()
+    # Windows 上 os._exit 仍会走 CRT/DLL 卸载，QtWebEngine 线程可能在卸载中
+    # 访问违例；TerminateProcess 直接结束进程，绕过 Qt 析构。
+    if sys.platform == "win32":
+        import ctypes
 
-    # 1. 先跑一轮，让之前 pending 的 deleteLater 执行
-    _drain(rounds=5)
+        kernel32 = ctypes.windll.kernel32
+        kernel32.TerminateProcess(
+            kernel32.GetCurrentProcess(),
+            int(_QT_WEBENGINE_EXIT_STATUS),
+        )
+    os._exit(_QT_WEBENGINE_EXIT_STATUS)
 
-    # 2. 主动清理所有 QWebEngineView 的 page
-    try:
-        from PySide6.QtWebEngineWidgets import QWebEngineView
-        from PySide6.QtWidgets import QApplication
 
-        app = QApplication.instance()
-        if app is not None:
-            views = [
-                w for w in app.allWidgets()
-                if isinstance(w, QWebEngineView)
-            ]
-            for view in views:
-                try:
-                    page = view.page()
-                    if page is not None:
-                        page.deleteLater()
-                    view.setParent(None)
-                    view.deleteLater()
-                except Exception:
-                    pass
-    except Exception:
-        pass
-
-    # 3. 再跑几轮，让刚触发的 deleteLater 也执行完
-    _drain(rounds=10)
+_QT_WEBENGINE_EXIT_STATUS = None

@@ -3,6 +3,7 @@
 插件管理器：负责扫描、加载、管理所有插件
 """
 import importlib
+import importlib.util
 import inspect
 import logging
 import pkgutil
@@ -10,6 +11,7 @@ from pathlib import Path
 from typing import List, Dict, Any
 
 from beeoffice.plugin_base import Plugin, USER_PLUGIN_MARKER
+from beeoffice.plugin_manifest import list_installed
 from beeoffice.i18n import tr
 
 
@@ -126,6 +128,34 @@ class PluginManager:
                 logging.error(f"加载插件模块 {module_name} 失败: {e}")
 
         logging.info(f"插件扫描完成：导入 {imported} 个插件模块")
+        self._discover_user_plugins()
+
+    def _discover_user_plugins(self) -> None:
+        """从用户插件目录加载 manifest 插件；不写应用目录。"""
+        import sys as _sys
+
+        for manifest in list_installed():
+            module_name = f"_beeoffice_user_plugin_{manifest.plugin_id}"
+            try:
+                if str(manifest.package_root) not in _sys.path:
+                    _sys.path.insert(0, str(manifest.package_root))
+                spec = importlib.util.spec_from_file_location(
+                    module_name, manifest.entry
+                )
+                if spec is None or spec.loader is None:
+                    raise ImportError("无法创建模块 spec")
+                module = importlib.util.module_from_spec(spec)
+                _sys.modules[module_name] = module
+                spec.loader.exec_module(module)
+                self._register_plugins_from_module(
+                    module,
+                    source="user",
+                    path=str(manifest.package_root),
+                    plugin_id=manifest.plugin_id,
+                )
+            except Exception as e:
+                logging.error(f"加载用户插件 {manifest.plugin_id} 失败: {e}")
+                _sys.modules.pop(module_name, None)
 
     @staticmethod
     def _is_plugin_module(plugins_path: Path, name: str) -> bool:
@@ -140,7 +170,9 @@ class PluginManager:
         except OSError:
             return False
 
-    def _register_plugins_from_module(self, module) -> None:
+    def _register_plugins_from_module(
+        self, module, source: str = "builtin", path: str = "", plugin_id: str = ""
+    ) -> None:
         """从模块中查找 Plugin 子类并实例化"""
         for name, obj in inspect.getmembers(module, inspect.isclass):
             # 必须是 Plugin 的子类，且不能是 Plugin 本身
@@ -151,6 +183,12 @@ class PluginManager:
                 continue
             try:
                 plugin = obj(parent=self.parent)
+                if any(
+                    info.get("name") == plugin.name
+                    for info in self.plugin_info
+                ):
+                    logging.warning(f"插件重名，跳过：{plugin.name}")
+                    continue
                 self.plugins.append(plugin)
                 self.plugin_info.append({
                     "name": plugin.name,
@@ -159,6 +197,9 @@ class PluginManager:
                     "author": plugin.author,
                     "enabled": plugin.is_enabled(),
                     "instance": plugin,
+                    "source": source,
+                    "path": path,
+                    "plugin_id": plugin_id,
                 })
                 logging.info(f"发现插件: {plugin.name} v{plugin.version}")
             except Exception as e:

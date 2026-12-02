@@ -7,6 +7,25 @@
 
 ---
 
+## [5.9.0] - 2026-12-02
+
+> Unsigned Community Preview：安全收口 + 插件 manifest/用户目录 + 发布工程。
+> 未做 Windows Authenticode；干净机/72h/真实语料无法提供，按验证豁免披露。
+
+### 安全
+- 移动端默认回环、128-bit token、Host/CSP/HEAD，外置脚本。
+- 投屏默认回环、128-bit token、常量时间比较；LAN UI/Origin 留 R2。
+- DOC-01：HTML 白名单净化接入蜜演/蜜写/导出。
+- 插件：默认禁止未签名安装；manifest + SHA-256 + 用户目录安装/卸载。
+- 设置文件写后 `0600`（POSIX）。
+
+### 发布
+- Release Notes、Unsigned 策略、安装器重建、校验工具大小写修复。
+- 干净室构建（PySide6 6.12 / lockfile）与 QtWebEngine 退出兜底。
+
+### 测试
+- 全量 **1762 passed, 1 skipped**；干净室同数。
+
 ## [5.4.8] - 未发布
 
 > Wave 1：Excel P0（页面/打印闭环，第一增量）。

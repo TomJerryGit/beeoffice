@@ -84,6 +84,9 @@ MODULES_TO_CHECK = [
     # 其它插件
     "beeoffice.plugins.ai_assist",
     "beeoffice.plugins.bee_export",
+    "beeoffice.plugins.html_sanitize",
+    "beeoffice.plugin_trust",
+    "beeoffice.plugin_manifest",
     "beeoffice.plugins.nl_formula",
     "beeoffice.plugins.formula_engine",
     "beeoffice.plugins.pdf_annotator",

@@ -55,14 +55,15 @@ import json
 import logging
 
 from beeoffice.plugins.beeshow_html import render_slide_html
+from beeoffice.plugins.html_sanitize import sanitize_html
 
 from PySide6.QtWidgets import (
     QMenu,
     QDialog, QVBoxLayout, QFormLayout, QComboBox, QCheckBox, QDialogButtonBox,
     QListWidgetItem, QInputDialog, QColorDialog,
 )
-from PySide6.QtCore import QTimer
-from PySide6.QtGui import QTextCursor
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QCursor, QTextCursor
 
 from beeoffice.plugins.beeshow_constants import SLIDE_THEMES
 from beeoffice.plugins.beeshow_animation import TRANSITIONS
@@ -293,6 +294,9 @@ class SlideMixin:
             md_text,
             extensions=['fenced_code', 'tables', 'md_in_html'],
         )
+        # DOC-01：先净化文档自带的原始 HTML；应用注入的编辑 JS 在
+        # _show_slide 里单独追加，不经过这里。
+        html = sanitize_html(html)
 
         # 任务 2.2：应用样式覆盖
         if styles_map:
@@ -328,7 +332,9 @@ class SlideMixin:
         except AttributeError:
             pass
 
-        return html
+        # 样式/图片补丁是应用生成的，但仍再净化一次，防止用户通过
+        # beeoffice-style / beeoffice-image 注释把属性注入回 HTML。
+        return sanitize_html(html)
 
     # ==================== 缩略图 ====================
     def _update_thumbnails(self):

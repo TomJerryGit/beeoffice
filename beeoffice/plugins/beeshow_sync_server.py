@@ -56,11 +56,11 @@ import base64
 import hashlib
 import json
 import logging
+import secrets
 import socket
 import struct
 import threading
 import time
-import uuid
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from typing import List, Optional, Dict, Any
@@ -175,7 +175,7 @@ class SyncServer:
         self,
         http_port: int = 8765,
         ws_port: int = 8766,
-        host: str = "0.0.0.0",
+        host: str = "127.0.0.1",
         html_template_path: Optional[str] = None,
         token: str = "",
     ):
@@ -183,11 +183,9 @@ class SyncServer:
         self.ws_port = ws_port
         self.host = host
         self.html_template_path = html_template_path
-        # 安全（P0）：一次性访问令牌。
-        # 服务绑定 0.0.0.0 是同步演示的功能需要（观众手机要能连），
-        # 但原实现无任何鉴权，同一网段任何人都能拉走整份讲稿。
-        # 现在所有 HTTP 端点与 WebSocket 握手都必须携带 ?t=<token>。
-        self.token = token or uuid.uuid4().hex[:12]
+        # 安全（P0）：一次性访问令牌，默认 128-bit；观众手机要连时必须显式
+        # 改 host（R2 再做 allow_lan UI），默认只监听回环。
+        self.token = token or secrets.token_urlsafe(16)
 
         # 观众连接列表
         self._viewers: List[ViewerConnection] = []
@@ -293,7 +291,8 @@ class SyncServer:
                 """校验一次性访问令牌（?t=xxx）。"""
                 from urllib.parse import urlparse, parse_qs
                 qs = parse_qs(urlparse(self.path).query)
-                return qs.get("t", [""])[0] == server_self.token
+                supplied = qs.get("t", [""])[0]
+                return secrets.compare_digest(supplied, server_self.token)
 
             def _forbidden(self):
                 body = b"403 Forbidden: invalid or missing token"
@@ -507,7 +506,8 @@ class SyncServer:
             if len(parts) < 2:
                 return False
             qs = parse_qs(urlparse(parts[1]).query)
-            return qs.get("t", [""])[0] == self.token
+            supplied = qs.get("t", [""])[0]
+            return secrets.compare_digest(supplied, self.token)
         except Exception:
             return False
 
@@ -709,7 +709,11 @@ class SyncServer:
 
     def get_viewer_url(self) -> str:
         """返回观众访问 URL（含一次性令牌，请勿外传）"""
+        if self.host in ("127.0.0.1", "localhost", "::1"):
+            host = "127.0.0.1"
+        else:
+            host = self.get_local_ip()
         return (
-            f"http://{self.get_local_ip()}:{self.http_port}/sync"
+            f"http://{host}:{self.http_port}/sync"
             f"?t={self.token}"
         )

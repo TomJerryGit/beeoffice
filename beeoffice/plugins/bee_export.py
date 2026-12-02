@@ -34,8 +34,10 @@ import os
 import io
 import logging
 import difflib
+from html import escape as _html_escape
 from pathlib import Path
 from beeoffice.i18n import tr
+from beeoffice.plugins.html_sanitize import sanitize_html
 
 SECTION_BREAK_MARKER = "〖BEEOFFICE_SECTION_BREAK〗"
 TOC_MARKER = "〖BEEOFFICE_TOC〗"
@@ -114,12 +116,14 @@ def _md_to_html(md_text):
 
 def _md_to_html_full(md_text, title="BeeOffice 文档"):
     """Markdown 转完整 HTML 文档"""
-    body = _md_to_html(md_text)
+    # DOC-01：导出 HTML/PDF 前对正文做白名单净化；标题单独转义。
+    body = sanitize_html(_md_to_html(md_text))
+    safe_title = _html_escape(str(title), quote=False)
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>{title}</title>
+<title>{safe_title}</title>
 <style>
     body {{
         font-family: -apple-system, "Segoe UI", "微软雅黑", sans-serif;

@@ -17,20 +17,25 @@ v5.0.1 修复（P1-6）：
     直接用 int 比较最安全。
 """
 import logging
-import zipfile
-import tempfile
+import shutil
 from pathlib import Path
 
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem,
-    QPushButton, QLabel, QMessageBox, QFileDialog, QGroupBox,
+    QPushButton, QLabel, QMessageBox, QFileDialog,
     QTextEdit, QSplitter, QCheckBox, QWidget
 )
 from PySide6.QtCore import Qt
-from beeoffice.theme import Theme
 
 
 from beeoffice.plugin_base import USER_PLUGIN_MARKER
+from beeoffice.plugin_trust import unsigned_install_allowed, unsigned_install_hint
+from beeoffice.plugin_manifest import (
+    PluginManifestError,
+    install_from_dir,
+    install_from_zip,
+    user_plugin_dir,
+)
 from beeoffice.i18n import tr
 
 
@@ -234,6 +239,32 @@ class PluginMarketDialog(QDialog):
                 QMessageBox.warning(self, tr("auto.plugin_market.3e3c8068", "失败"), tr("auto.plugin_market.13175b4e", "切换状态失败：{e}").format(e=e))
 
     # ---------- 安装插件 ----------
+    def _guard_unsigned_install(self) -> bool:
+        """R1 止血：默认禁止安装未签名插件；显式 env 也只给一次风险确认。"""
+        if not unsigned_install_allowed():
+            QMessageBox.warning(
+                self,
+                tr("auto.plugin_market.r1_blocked_title", "插件安装已禁用"),
+                tr(
+                    "auto.plugin_market.r1_blocked_body",
+                    "R1 安全策略：默认禁止安装未签名插件。\n\n{hint}",
+                ).format(hint=unsigned_install_hint()),
+            )
+            return False
+
+        reply = QMessageBox.warning(
+            self,
+            tr("auto.plugin_market.r1_unsigned_title", "安装未签名插件？"),
+            tr(
+                "auto.plugin_market.r1_unsigned_body",
+                "未签名插件可执行任意代码，可能读取文档、访问网络或修改文件。\n\n"
+                "仅在完全信任来源且处于受控测试环境时继续。是否安装？",
+            ),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        return reply == QMessageBox.Yes
+
     def _install_plugin(self):
         """从 ZIP 文件或目录安装插件"""
         # 选择方式
@@ -254,7 +285,9 @@ class PluginMarketDialog(QDialog):
             self._install_from_dir()
 
     def _install_from_zip(self):
-        """从 ZIP 文件安装插件"""
+        """从 ZIP 安装 manifest 插件到用户目录。"""
+        if not self._guard_unsigned_install():
+            return
         zip_path, _ = QFileDialog.getOpenFileName(
             self, tr("auto.plugin_market.48fb4320", "选择插件压缩包"), "",
             tr("auto.plugin_market.78157f81", "插件包 (*.zip *.beeplugin);;所有文件 (*)")
@@ -263,112 +296,64 @@ class PluginMarketDialog(QDialog):
             return
 
         try:
-            # 解压到临时目录
-            with tempfile.TemporaryDirectory() as tmp_dir:
-                with zipfile.ZipFile(zip_path, "r") as zf:
-                    zf.extractall(tmp_dir)
-
-                # 查找插件主文件（包含 Plugin 子类的 .py 文件）
-                tmp_path = Path(tmp_dir)
-                py_files = list(tmp_path.rglob("*.py"))
-                if not py_files:
-                    QMessageBox.warning(self, tr("auto.plugin_market.31d1bb9b", "安装失败"), tr("auto.plugin_market.135ac5f3", "插件包中没有 Python 文件"))
-                    return
-
-                # 复制到 plugins 目录
-                plugins_dir = Path(__file__).parent
-                installed = 0
-                for py_file in py_files:
-                    # 跳过 __init__.py
-                    if py_file.name == "__init__.py":
-                        continue
-                    # 检查是否包含 Plugin 子类
-                    if not self._contains_plugin_class(py_file):
-                        continue
-                    dest = plugins_dir / py_file.name
-                    if dest.exists():
-                        reply = QMessageBox.question(
-                            self, tr("auto.plugin_market.ec908942", "文件已存在"),
-                            tr("auto.plugin_market.9667feb3", "插件 {0} 已存在，是否覆盖？").format(py_file.name),
-                            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
-                        )
-                        if reply != QMessageBox.Yes:
-                            continue
-                    self._install_file(py_file, dest)
-                    installed += 1
-
-                if installed > 0:
-                    QMessageBox.information(
-                        self, tr("auto.plugin_market.f4235733", "安装完成"),
-                        tr("auto.plugin_market.2eff7b2c", "已安装 {installed} 个插件文件。\n\n请重启应用以加载新插件。").format(installed=installed)
-                    )
-                    self._refresh_list()
-                else:
-                    QMessageBox.warning(
-                        self, tr("auto.plugin_market.6f7dc945", "未安装"),
-                        tr("auto.plugin_market.9c8c16d7", "插件包中未找到有效的插件（无 Plugin 子类）")
-                    )
-        except zipfile.BadZipFile:
-            QMessageBox.warning(self, tr("auto.plugin_market.31d1bb9b", "安装失败"), tr("auto.plugin_market.a566fdd8", "无效的 ZIP 文件"))
+            plugin = install_from_zip(Path(zip_path))
+            QMessageBox.information(
+                self,
+                tr("auto.plugin_market.f4235733", "安装完成"),
+                tr(
+                    "auto.plugin_market.r2_installed",
+                    "已安装 {name} v{version}\n用户插件目录：{path}\n\n请重启应用以加载插件。",
+                ).format(name=plugin.name, version=plugin.version, path=plugin.package_root),
+            )
+            self._refresh_list()
+        except PluginManifestError as e:
+            QMessageBox.warning(
+                self,
+                tr("auto.plugin_market.31d1bb9b", "安装失败"),
+                tr(
+                    "auto.plugin_market.r2_manifest_error",
+                    "插件包不符合 manifest 规范：\n{e}",
+                ).format(e=e),
+            )
         except Exception as e:
             logging.error(f"安装插件失败: {e}")
-            QMessageBox.warning(self, tr("auto.plugin_market.31d1bb9b", "安装失败"), str(e))
+            QMessageBox.warning(
+                self, tr("auto.plugin_market.31d1bb9b", "安装失败"), str(e)
+            )
 
     def _install_from_dir(self):
-        """从目录安装插件"""
+        """从目录安装 manifest 插件到用户目录。"""
+        if not self._guard_unsigned_install():
+            return
         dir_path = QFileDialog.getExistingDirectory(self, tr("auto.plugin_market.e9f5525c", "选择插件目录"))
         if not dir_path:
             return
 
         try:
-            src_dir = Path(dir_path)
-            py_files = list(src_dir.rglob("*.py"))
-            if not py_files:
-                QMessageBox.warning(self, tr("auto.plugin_market.31d1bb9b", "安装失败"), tr("auto.plugin_market.da4b37a6", "目录中没有 Python 文件"))
-                return
-
-            plugins_dir = Path(__file__).parent
-            installed = 0
-            for py_file in py_files:
-                if py_file.name == "__init__.py":
-                    continue
-                if not self._contains_plugin_class(py_file):
-                    continue
-                dest = plugins_dir / py_file.name
-                if dest.exists():
-                    reply = QMessageBox.question(
-                        self, tr("auto.plugin_market.ec908942", "文件已存在"),
-                        tr("auto.plugin_market.9667feb3", "插件 {0} 已存在，是否覆盖？").format(py_file.name),
-                        QMessageBox.Yes | QMessageBox.No, QMessageBox.No
-                    )
-                    if reply != QMessageBox.Yes:
-                        continue
-                self._install_file(py_file, dest)
-                installed += 1
-
-            if installed > 0:
-                QMessageBox.information(
-                    self, tr("auto.plugin_market.f4235733", "安装完成"),
-                    tr("auto.plugin_market.2eff7b2c", "已安装 {installed} 个插件文件。\n\n请重启应用以加载新插件。").format(installed=installed)
-                )
-                self._refresh_list()
-            else:
-                QMessageBox.warning(
-                    self, tr("auto.plugin_market.6f7dc945", "未安装"),
-                    tr("auto.plugin_market.686079ee", "目录中未找到有效的插件（无 Plugin 子类）")
-                )
+            plugin = install_from_dir(Path(dir_path))
+            QMessageBox.information(
+                self,
+                tr("auto.plugin_market.f4235733", "安装完成"),
+                tr(
+                    "auto.plugin_market.r2_installed",
+                    "已安装 {name} v{version}\n用户插件目录：{path}\n\n请重启应用以加载插件。",
+                ).format(name=plugin.name, version=plugin.version, path=plugin.package_root),
+            )
+            self._refresh_list()
+        except PluginManifestError as e:
+            QMessageBox.warning(
+                self,
+                tr("auto.plugin_market.31d1bb9b", "安装失败"),
+                tr(
+                    "auto.plugin_market.r2_manifest_error",
+                    "插件包不符合 manifest 规范：\n{e}",
+                ).format(e=e),
+            )
         except Exception as e:
             logging.error(f"安装插件失败: {e}")
-            QMessageBox.warning(self, tr("auto.plugin_market.31d1bb9b", "安装失败"), str(e))
-
-    @staticmethod
-    def _contains_plugin_class(py_file: Path) -> bool:
-        """快速检查 Python 文件是否包含 Plugin 子类定义"""
-        try:
-            content = py_file.read_text(encoding="utf-8", errors="ignore")
-            return "Plugin" in content and "class " in content
-        except Exception:
-            return False
+            QMessageBox.warning(
+                self, tr("auto.plugin_market.31d1bb9b", "安装失败"), str(e)
+            )
 
     # ---------- 用户安装标记 ----------
     # 安全（P0）：插件市场会把文件直接复制进 beeoffice/plugins/，
@@ -409,11 +394,26 @@ class PluginMarketDialog(QDialog):
             return
 
         name = info.get("name", "未命名")
+        source = info.get("source", "builtin")
+        user_package = None
+        if source == "user":
+            candidate = Path(str(info.get("path", ""))).resolve()
+            root = user_plugin_dir().resolve()
+            try:
+                candidate.relative_to(root)
+            except (ValueError, OSError):
+                QMessageBox.warning(
+                    self, tr("auto.plugin_market.8e305aee", "无法卸载"),
+                    tr("auto.plugin_market.r2_outside", "插件目录不在用户插件目录内，拒绝删除。"),
+                )
+                return
+            if candidate.is_dir():
+                user_package = candidate
 
         # 先判定目标文件能否删除，再决定是否真的卸载
         instance = info.get("instance")
         file_path = None
-        if instance is not None:
+        if source == "builtin" and instance is not None:
             module = instance.__class__.__module__
             if module.startswith("beeoffice.plugins."):
                 candidate = (
@@ -428,9 +428,14 @@ class PluginMarketDialog(QDialog):
                         return
                     file_path = candidate
 
+        detail = (
+            "这会删除整个用户插件目录，且不可恢复。"
+            if user_package is not None
+            else "这会删除插件文件，且不可恢复。"
+        )
         reply = QMessageBox.question(
             self, tr("auto.plugin_market.af91141a", "卸载插件"),
-            tr("auto.plugin_market.fc14b75c", "确定要卸载插件「{name}」吗？\n\n这会删除插件文件，且不可恢复。").format(name=name),
+            tr("auto.plugin_market.r2_uninstall_confirm", "确定要卸载插件「{name}」吗？\n\n{detail}").format(name=name, detail=detail),
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
         if reply != QMessageBox.Yes:
@@ -444,8 +449,18 @@ class PluginMarketDialog(QDialog):
             except Exception as e:
                 logging.error(f"从管理器卸载失败: {e}")
 
-        # 删除插件文件（仅用户安装的）
-        if file_path is not None:
+        # 删除用户插件目录（新格式）；旧格式仍只删带标记的文件
+        if user_package is not None:
+            try:
+                shutil.rmtree(user_package)
+                logging.info(f"已删除用户插件目录: {user_package}")
+            except Exception as e:
+                logging.error(f"删除用户插件目录失败: {e}")
+                QMessageBox.warning(
+                    self, tr("auto.plugin_market.72250c59", "删除失败"),
+                    tr("auto.plugin_market.712e6f62", "插件已停用，但文件删除失败：\n{e}").format(e=e)
+                )
+        elif file_path is not None:
             try:
                 file_path.unlink()
                 logging.info(f"已删除插件文件: {file_path}")

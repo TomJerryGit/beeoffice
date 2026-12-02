@@ -54,6 +54,7 @@ from PySide6.QtGui import QFont, QShortcut, QKeySequence, QTextCursor
 from beeoffice.plugins.find_replace import FindReplaceBar
 from beeoffice.plugins.data_binding import DataSourceManager, BindingEngine
 from beeoffice.plugins.variable_panel import VariablePanel
+from beeoffice.plugins.html_sanitize import sanitize_html
 
 # ==================== 底层组件 ====================
 from beeoffice.plugins.beewrite_utils import (
@@ -969,6 +970,9 @@ class BeeWriteEditor(
                     "toc",
                 ],
             )
+            # DOC-01：QTextEdit 不执行 JS，但仍对原始 HTML 做白名单净化，
+            # 避免 iframe/事件属性/本地资源引用进入预览与后续导出。
+            html = sanitize_html(html)
             self.preview.setHtml(html)
         except Exception as e:
             logging.error(f"预览渲染失败: {e}")
