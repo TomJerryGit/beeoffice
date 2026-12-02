@@ -108,8 +108,7 @@ class ModeMixin:
         """切换视图布局（工具栏、预览、分屏宽度、查找栏、大纲）"""
         if mode == "rich_text":
             self.editor_stack.setCurrentWidget(getattr(self, '_rich_frame', self.rich_editor))
-            self._toolbar1.setVisible(True)
-            self._toolbar2.setVisible(True)
+            # 旧 QToolBar 仅作为 Ribbon 的按钮源，保持隐藏，避免浮窗。
             # 隐藏预览栏，编辑区占满
             self.preview.setVisible(False)
             sizes = self._main_splitter.sizes()
@@ -117,8 +116,6 @@ class ModeMixin:
             self._main_splitter.setSizes([0, total, 0, 0, 0])
         else:
             self.editor_stack.setCurrentWidget(self.markdown_editor)
-            self._toolbar1.setVisible(False)
-            self._toolbar2.setVisible(False)
             # 显示预览栏
             self.preview.setVisible(True)
             self._main_splitter.setSizes([0, 500, 450, 0, 0])
@@ -314,11 +311,17 @@ class ModeMixin:
     # 工具栏折叠
     # ==================================================================
     def _toggle_toolbars(self):
-        """折叠 / 展开插入工具栏（_toolbar2）"""
-        visible = self._toolbar2.isVisible()
-        self._toolbar2.setVisible(not visible)
-        if hasattr(self, "_collapse_btn"):
-            self._collapse_btn.setText("▼ 展开" if visible else "▲ 收起")
+        """折叠 / 展开 Ribbon 功能区；旧浮动 QToolBar 不再显示。"""
+        ribbon = getattr(self, "_ribbon", None)
+        if ribbon is not None:
+            ribbon.toggle_collapse()
+            collapsed = not ribbon._stack.isVisible()
+            if hasattr(self, "_collapse_btn"):
+                self._collapse_btn.setText("▼ 展开" if collapsed else "▲ 收起")
+            return
+        # 极早期调用（Ribbon 尚未构建）：确保旧工具栏保持隐藏。
+        self._toolbar1.setVisible(False)
+        self._toolbar2.setVisible(False)
 
     # ==================================================================
     # 格式状态同步

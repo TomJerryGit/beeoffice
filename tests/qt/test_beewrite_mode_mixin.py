@@ -65,3 +65,21 @@ def test_mode_switch_and_docs(editor, qtbot):
 def test_format_painter(editor):
     editor._toggle_format_painter(True)
     editor._toggle_format_painter(False)
+
+
+def test_legacy_toolbars_do_not_float(editor, qtbot):
+    """Ribbon 复用旧 QToolBar 的按钮，旧工具栏本身不能浮成窗口。"""
+    editor.show()
+    qtbot.wait(10)
+    assert editor._toolbar1.isVisible() is False
+    assert editor._toolbar2.isVisible() is False
+
+    editor._switch_mode("markdown")
+    editor._switch_mode("rich_text")
+    assert editor._toolbar1.isVisible() is False
+    assert editor._toolbar2.isVisible() is False
+
+    # “收起”现在折叠 Ribbon，而不是把 toolbar2 弹成浮窗
+    editor._toggle_toolbars()
+    assert editor._toolbar1.isVisible() is False
+    assert editor._toolbar2.isVisible() is False

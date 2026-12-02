@@ -137,16 +137,12 @@ class ViewMixin:
         """进入阅读模式：隐藏工具栏、面板、预览，只保留编辑器"""
         self._reading_mode = True
         self._reading_state = {
-            "toolbar1": self._toolbar1.isVisible(),
-            "toolbar2": self._toolbar2.isVisible(),
             "outline": self._outline_panel.isVisible(),
             "comments": self._comment_panel.isVisible(),
             "variables": self.variable_panel.isVisible(),
         }
 
-        # 隐藏工具栏与面板
-        self._toolbar1.setVisible(False)
-        self._toolbar2.setVisible(False)
+        # 隐藏功能区布局控件与面板；旧 QToolBar 始终隐藏，不参与显示。
         self._hide_layout_widgets(self._mode_toolbar, True)
         self._hide_layout_widgets_from_quick(True)
 
@@ -170,8 +166,6 @@ class ViewMixin:
         self._reading_mode = False
         state = getattr(self, '_reading_state', {})
 
-        self._toolbar1.setVisible(state.get("toolbar1", True))
-        self._toolbar2.setVisible(state.get("toolbar2", True))
         self._hide_layout_widgets(self._mode_toolbar, False)
         self._hide_layout_widgets_from_quick(False)
 

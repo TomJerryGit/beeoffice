@@ -166,6 +166,9 @@ class ToolbarMixin:
         self._ai_btn.clicked.connect(self._show_ai_menu)
         toolbar.addWidget(self._ai_btn)
 
+        # Ribbon 只复用这里的按钮，不再把这些 QToolBar 作为窗口显示。
+        toolbar.setAttribute(Qt.WA_DontShowOnScreen, True)
+        toolbar.setVisible(False)
         return toolbar
 
     # ------------------------------------------------------------------
@@ -365,6 +368,9 @@ class ToolbarMixin:
         self._collapse_btn.clicked.connect(self._toggle_toolbars)
         toolbar.addWidget(self._collapse_btn)
 
+        # 与 toolbar1 一样：只作为 Ribbon 的动作源，永不浮动显示。
+        toolbar.setAttribute(Qt.WA_DontShowOnScreen, True)
+        toolbar.setVisible(False)
         return toolbar
 
     # ------------------------------------------------------------------
