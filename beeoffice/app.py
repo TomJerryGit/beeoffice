@@ -964,6 +964,21 @@ class BeeApp(QMainWindow):
 
     def _new_beeshow(self):
         """新建蜜演幻灯片"""
+        from beeoffice.ppt_guard import ppt_available
+
+        if not ppt_available():
+            QMessageBox.warning(
+                self,
+                tr("auto.app.ppt_unavailable_title", "蜜演暂不可用"),
+                tr(
+                    "auto.app.ppt_unavailable",
+                    "当前桌面会话无法初始化 QtWebEngine，创建蜜演会让整个应用退出，"
+                    "已阻止本次创建。\n\n"
+                    "请从普通 Windows 桌面启动；如仍失败，请附 app.log 与终端 stderr。",
+                ),
+            )
+            return None
+
         from beeoffice.plugins.beeshow import BeeShowView
         show = BeeShowView()
         self.tab_manager.addTab(show, self._make_tab_title("🎥 蜜演"))

@@ -4,7 +4,7 @@ BeeApp 主窗口的单元测试
 覆盖：窗口初始化、菜单、标签管理、新建文档、命令面板、主题、语言
 """
 import pytest
-from PySide6.QtWidgets import QApplication, QToolBar, QToolButton
+from PySide6.QtWidgets import QApplication, QMessageBox, QToolBar, QToolButton
 from PySide6.QtCore import Qt
 
 from beeoffice.app import BeeApp
@@ -101,14 +101,29 @@ class TestTabManager:
         assert app.tab_manager.count() == initial_count + 1
         assert app.tab_manager.currentWidget() == sheet
 
-    def test_new_beeshow(self, app):
+    def test_new_beeshow(self, app, monkeypatch):
         """新建蜜演演示文稿后应增加标签"""
+        monkeypatch.setattr(
+            "beeoffice.ppt_guard.ppt_available", lambda: True
+        )
         initial_count = app.tab_manager.count()
         show = app._new_beeshow()
         assert show is not None
         assert isinstance(show, BeeShowView)
         assert app.tab_manager.count() == initial_count + 1
         assert app.tab_manager.currentWidget() == show
+
+    def test_new_beeshow_blocked_when_unavailable(self, app, monkeypatch):
+        """探测失败时只提示，不创建、不退出。"""
+        monkeypatch.setattr(
+            "beeoffice.ppt_guard.ppt_available", lambda: False
+        )
+        monkeypatch.setattr(
+            QMessageBox, "warning", staticmethod(lambda *a, **k: None)
+        )
+        initial_count = app.tab_manager.count()
+        assert app._new_beeshow() is None
+        assert app.tab_manager.count() == initial_count
 
     def test_new_word_doc(self, app):
         """新建 Word 文档后应增加标签"""

@@ -35,14 +35,14 @@ ZIP 是容器，`signtool sign BeeOffice.zip` 会失败；如果将来恢复签�
 ```powershell
 $env:BEEOFFICE_SIGN_PFX = "D:\secure\beeoffice.pfx"
 $env:BEEOFFICE_SIGN_PASSWORD = "<password>"
-python tools/sign_windows.py dist\BeeOffice\BeeOffice.exe release-archive\BeeOffice-Setup-v5.9.1.exe
+python tools/sign_windows.py dist\BeeOffice\BeeOffice.exe release-archive\BeeOffice-Setup-v5.9.2.exe
 ```
 
 ### 2.2 证书指纹（本机证书库）
 
 ```powershell
 $env:BEEOFFICE_SIGN_CERT_SHA1 = "<thumbprint>"
-python tools/sign_windows.py dist\BeeOffice\BeeOffice.exe release-archive\BeeOffice-Setup-v5.9.1.exe
+python tools/sign_windows.py dist\BeeOffice\BeeOffice.exe release-archive\BeeOffice-Setup-v5.9.2.exe
 ```
 
 时间戳默认 `http://timestamp.digicert.com`，可用 `BEEOFFICE_SIGN_TIMESTAMP` 覆盖。
@@ -90,7 +90,7 @@ python tools/release_check.py --skip-coverage
 python tools/release_check.py --skip-coverage --require-signed
 
 # ZIP 内容/哈希/locale/时间戳
-python tools/verify_release.py BeeOffice-v5.9.1-windows.zip
+python tools/verify_release.py BeeOffice-v5.9.2-windows.zip
 ```
 
 `verify_release.py` 的 SHA 比较大小写不敏感（兼容 `sha256sum` 大写输出）。
@@ -104,7 +104,7 @@ python tools/verify_release.py BeeOffice-v5.9.1-windows.zip
 
 - [x] Windows Authenticode：**不做**（无预算；接受 SmartScreen 警告）
 - [ ] zip/setup 的 `.sha256` 与文件一致
-- [ ] `docs/release-notes-v5.9.1.md` 存在且披露未做干净机验收/Win11 未验证
+- [ ] `docs/release-notes-v5.9.2.md` 存在且披露未做干净机验收/Win11 未验证
 - [ ] Release Notes 写“签名状态：未签名”
 - [ ] `release_check`（不带 `--require-signed`）通过
 - [ ] SBOM 随发布资产

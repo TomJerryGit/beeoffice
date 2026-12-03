@@ -118,4 +118,8 @@ def main():
 
 
 if __name__ == "__main__":
+    from beeoffice.ppt_guard import PROBE_FLAG, run_probe_child
+
+    if PROBE_FLAG in sys.argv:
+        sys.exit(run_probe_child())
     main()

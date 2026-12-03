@@ -87,6 +87,7 @@ MODULES_TO_CHECK = [
     "beeoffice.plugins.html_sanitize",
     "beeoffice.plugin_trust",
     "beeoffice.plugin_manifest",
+    "beeoffice.ppt_guard",
     "beeoffice.plugins.nl_formula",
     "beeoffice.plugins.formula_engine",
     "beeoffice.plugins.pdf_annotator",
