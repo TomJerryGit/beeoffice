@@ -254,3 +254,37 @@ def test_main_chrome_hides_on_document_tab(app, qtbot):
     qtbot.wait(30)
     assert app.menuBar().isHidden() is False
     assert app.quick_toolbar.isHidden() is False
+
+
+
+def test_lan_mobile_requires_confirmation(app, monkeypatch):
+    """局域网查看必须确认；拒绝时不创建服务器。"""
+    import beeoffice.mobile as mobile
+
+    created = []
+
+    class FakeMobileServer:
+        def __init__(self, parent, allow_lan=False):
+            self.allow_lan = bool(allow_lan)
+            created.append(self.allow_lan)
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+    monkeypatch.setattr(mobile, "MobileServer", FakeMobileServer)
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda *a, **k: QMessageBox.No)
+    )
+    app._start_mobile_server(allow_lan=True)
+    assert created == []
+
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda *a, **k: QMessageBox.Yes)
+    )
+    app._start_mobile_server(allow_lan=True)
+    assert created == [True]
+    app._stop_mobile_server()
+    assert app.mobile_server is None

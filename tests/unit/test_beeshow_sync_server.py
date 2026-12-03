@@ -60,6 +60,24 @@ def test_broadcast_messages():
     assert len(v1.messages) == 5
 
 
+def test_ws_header_rules():
+    s = SyncServer(http_port=8765, ws_port=8766, token="t")
+    assert s._ws_headers_ok(
+        "GET /?t=t HTTP/1.1\r\nHost: 127.0.0.1:8766\r\n"
+    )
+    assert not s._ws_headers_ok(
+        "GET /?t=t HTTP/1.1\r\nHost: evil.example:8766\r\n"
+    )
+    assert not s._ws_headers_ok(
+        "GET /?t=t HTTP/1.1\r\nHost: 127.0.0.1:8766\r\n"
+        "Origin: http://evil.example\r\n"
+    )
+    assert not s._ws_headers_ok(
+        "GET /?t=t HTTP/1.1\r\nHost: 127.0.0.1:8766\r\n"
+        "Sec-Fetch-Site: cross-site\r\n"
+    )
+
+
 def test_viewer_connection_send():
     sock = FakeSocket()
     v = ViewerConnection(sock, ("127.0.0.1", 1234))

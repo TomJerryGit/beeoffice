@@ -65,6 +65,13 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from typing import List, Optional, Dict, Any
 
+from beeoffice.lan_security import (
+    allowed_hosts as _allowed_hosts_for,
+    fetch_site_ok,
+    host_ok,
+    origin_ok,
+)
+
 
 # WebSocket 握手用的魔术字符串（RFC 6455）
 WS_MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -303,9 +310,17 @@ class SyncServer:
                 self.wfile.write(body)
 
             def do_GET(self):
-                # 安全（P0）：所有端点都必须带令牌。
-                # 原实现默认绑定 0.0.0.0、无鉴权、且返回 CORS 通配头，
-                # 同一网段或任意网页都能读取整份演示文稿。
+                # 安全：所有端点先校验 Host / Origin / Fetch-Site，再校验令牌。
+                allowed = server_self._allowed_hosts()
+                if not host_ok(self.headers.get("Host", ""), allowed):
+                    self._forbidden()
+                    return
+                if not origin_ok(self.headers.get("Origin", ""), allowed):
+                    self._forbidden()
+                    return
+                if not fetch_site_ok(self.headers.get("Sec-Fetch-Site", "")):
+                    self._forbidden()
+                    return
                 if not self._token_ok():
                     self._forbidden()
                     return
@@ -497,6 +512,41 @@ class SyncServer:
                 pass
             logging.info(f"观众已断开：{addr}")
 
+    def _allowed_hosts(self) -> set[str]:
+        loopback = self.host in ("127.0.0.1", "localhost", "::1")
+        advertised = "" if loopback else self.get_local_ip()
+        hosts = _allowed_hosts_for(
+            self.http_port, not loopback, advertised
+        )
+        # WebSocket 握手里的 Host 是 ws_port，不是 http_port。
+        hosts |= _allowed_hosts_for(
+            self.ws_port, not loopback, advertised
+        )
+        return hosts
+
+    def _ws_headers_ok(self, headers_text: str) -> bool:
+        """WebSocket 握手也校验 Host / Origin / Fetch-Site。"""
+        host = ""
+        origin = ""
+        fetch_site = ""
+        for line in headers_text.split("\r\n")[1:]:
+            if ":" not in line:
+                continue
+            key, value = line.split(":", 1)
+            key = key.strip().lower()
+            if key == "host":
+                host = value.strip()
+            elif key == "origin":
+                origin = value.strip()
+            elif key == "sec-fetch-site":
+                fetch_site = value.strip()
+        allowed = self._allowed_hosts()
+        return (
+            host_ok(host, allowed)
+            and origin_ok(origin, allowed)
+            and fetch_site_ok(fetch_site)
+        )
+
     def _ws_token_ok(self, headers_text: str) -> bool:
         """从 WebSocket 握手请求行里取出 ?t= 并校验。"""
         from urllib.parse import urlparse, parse_qs
@@ -530,6 +580,17 @@ class SyncServer:
                     return False
 
             headers = data.decode("utf-8", errors="ignore")
+
+            # 安全：WebSocket 握手同样校验 Host / Origin / Fetch-Site。
+            if not self._ws_headers_ok(headers):
+                try:
+                    client.sendall(
+                        b"HTTP/1.1 403 Forbidden\r\n"
+                        b"Content-Length: 0\r\nConnection: close\r\n\r\n"
+                    )
+                except Exception:
+                    pass
+                return False
 
             # 安全（P0）：WebSocket 也必须校验令牌，
             # 否则观众端能连上广播通道收走所有翻页与讲稿内容。
