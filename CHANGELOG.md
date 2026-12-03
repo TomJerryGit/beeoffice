@@ -7,6 +7,19 @@
 
 ---
 
+## [5.10.0] - 2026-12-03
+
+> R2 Beta：局域网手机查看、Cookie 会话、Host/Origin/Fetch-Site 收口。
+
+### 新增
+- 帮助菜单：「局域网手机查看」（二次确认）与「停止手机查看服务」。
+- 移动端令牌换 HttpOnly + SameSite=Strict 会话 Cookie。
+- Host 白名单包含本机所有地址；Origin/Fetch-Site 精确校验。
+- 蜜演同步 HTTP/WS 同样校验 Host/Origin/Fetch-Site。
+
+### 测试
+- 全量 **1781 passed, 1 skipped**；unit **871 passed, 1 skipped**。
+
 ## [5.9.2] - 2026-12-03
 
 > 蜜演 QtWebEngine native 崩溃防护：子进程探测，失败时降级提示。
