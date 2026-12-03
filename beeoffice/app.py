@@ -1773,11 +1773,46 @@ class BeeApp(QMainWindow):
             "https://github.com/TomJerryGit/beeoffice/releases"
         )
 
-    def _start_mobile_server(self):
+    def _stop_mobile_server(self):
+        if self.mobile_server is not None:
+            try:
+                self.mobile_server.stop()
+            except Exception as e:
+                logging.error(f"关闭移动端服务器失败: {e}")
+            finally:
+                self.mobile_server = None
+
+    def _start_mobile_server(self, allow_lan: bool = False):
+        """启动手机查看；allow_lan=True 时需用户显式确认。"""
         from beeoffice.mobile import MobileServer
 
+        if allow_lan:
+            reply = QMessageBox.warning(
+                self,
+                tr("auto.app.mobile_lan_title", "局域网手机查看"),
+                tr(
+                    "auto.app.mobile_lan_warning",
+                    "开启后，同一局域网内的设备都能访问当前打开的文档。\n"
+                    "仅建议在可信网络使用；查看结束后请立即停止服务。\n\n"
+                    "继续开启？",
+                ),
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if reply != QMessageBox.Yes:
+                return
+
         try:
-            if self.mobile_server is None:
+            current = self.mobile_server
+            if current is not None:
+                same_mode = bool(getattr(current, "allow_lan", False)) == allow_lan
+                if same_mode:
+                    current.start()
+                    return
+                self._stop_mobile_server()
+            if allow_lan:
+                self.mobile_server = MobileServer(self, allow_lan=True)
+            else:
                 self.mobile_server = MobileServer(self)
             self.mobile_server.start()
         except Exception as e:
@@ -1950,13 +1985,7 @@ class BeeApp(QMainWindow):
         except Exception:
             pass
 
-        if self.mobile_server is not None:
-            try:
-                self.mobile_server.stop()
-            except Exception as e:
-                logging.error(f"关闭移动端服务器失败: {e}")
-            finally:
-                self.mobile_server = None
+        self._stop_mobile_server()
 
         try:
             self.settings.open_tabs = self.tab_manager.get_open_file_paths()

@@ -44,6 +44,14 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 from beeoffice.i18n import tr
+from beeoffice.lan_security import (
+    allowed_hosts,
+    cookie_value,
+    fetch_site_ok,
+    host_ok,
+    origin_ok,
+    session_cookie,
+)
 
 
 class MobileServer:
@@ -58,8 +66,10 @@ class MobileServer:
         "img-src 'self' data:; "
         "connect-src 'self'; "
         "base-uri 'none'; "
-        "form-action 'none'"
+        "form-action 'none'; "
+        "frame-ancestors 'none'"
     )
+    SESSION_COOKIE = "beeoffice_mobile_session"
 
     def __init__(self, parent, allow_lan: bool = False):
         """
@@ -215,12 +225,8 @@ class MobileServer:
         return QMessageBox
 
     def _allowed_hosts(self) -> set:
-        """Host 头白名单，用于抵御 DNS rebinding。"""
-        port = self.port
-        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
-        if self.allow_lan and self.ip:
-            hosts.add(f"{self.ip}:{port}")
-        return hosts
+        """Host 头白名单，用于抵御 DNS rebinding；LAN 模式含所有本机地址。"""
+        return allowed_hosts(self.port, self.allow_lan, self.ip or "")
 
     # ---------- 停止 ----------
     def stop(self):
@@ -406,6 +412,12 @@ route();
 
             # ---------- 访问控制（优化规划 §1.4） ----------
             def _client_token(self):
+                cookie = cookie_value(
+                    self.headers.get("Cookie", ""),
+                    MobileServer.SESSION_COOKIE,
+                )
+                if cookie:
+                    return cookie
                 qs = parse_qs(urlparse(self.path).query)
                 if qs.get("t"):
                     return qs["t"][0]
@@ -415,8 +427,29 @@ route();
                 return ""
 
             def _host_ok(self):
-                host = (self.headers.get("Host") or "").strip().lower()
-                return bool(host) and host in allowed_hosts
+                return host_ok(self.headers.get("Host", ""), allowed_hosts)
+
+            def _origin_ok(self):
+                return origin_ok(
+                    self.headers.get("Origin", ""), allowed_hosts
+                ) and fetch_site_ok(self.headers.get("Sec-Fetch-Site", ""))
+
+            def _session_ok(self):
+                token = self._client_token()
+                return bool(token) and secrets.compare_digest(
+                    token, expected_token
+                )
+
+            def _send_bootstrap(self):
+                """把 URL 里的一次性令牌换成 HttpOnly 会话 Cookie。"""
+                self.send_response(303)
+                self.send_header("Location", "/")
+                self.send_header(
+                    "Set-Cookie",
+                    session_cookie(MobileServer.SESSION_COOKIE, expected_token),
+                )
+                self.send_header("Content-Length", "0")
+                self.end_headers()
 
             def _deny(self, code, message):
                 body = message.encode("utf-8")
@@ -435,34 +468,62 @@ route();
                 文档内容。
                 """
                 self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
                 self.send_header("Referrer-Policy", "no-referrer")
-                if self.path in ("/", "/index.html") or self.path.startswith("/?"):
+                self.send_header("Cache-Control", "no-store")
+                path = urlparse(self.path).path
+                if path in ("/", "/index.html"):
                     self.send_header("Content-Security-Policy", MobileServer.CSP)
                 super().end_headers()
 
             def do_HEAD(self):
-                # 继承实现会绕过令牌校验、并按进程 CWD 解析路径，
+                # 继承实现会绕过令牌校验、并按进程 CWD 解析路径；
                 # 可用于枚举文件/目录的存在性、大小与修改时间。
                 self._deny(403, "不支持 HEAD 请求")
+
+            def do_POST(self):
+                self._deny(405, "不支持 POST 请求")
+
+            def do_OPTIONS(self):
+                self._deny(405, "不支持 OPTIONS 请求")
 
             def do_GET(self):
                 if not self._host_ok():
                     self._deny(403, "非法的 Host")
                     return
+                if not self._origin_ok():
+                    self._deny(403, "非法的 Origin / Fetch-Site")
+                    return
 
                 path_only = urlparse(self.path).path
+                has_cookie = bool(cookie_value(
+                    self.headers.get("Cookie", ""),
+                    MobileServer.SESSION_COOKIE,
+                ))
 
-                # 首页与脚本是静态外壳，不含文档内容；数据接口一律需要令牌
-                if path_only.startswith("/api/"):
-                    if not secrets.compare_digest(
-                        self._client_token(), expected_token
-                    ):
+                # 首页用一次性 ?t= 换取 HttpOnly Cookie，随后 303 到干净 URL。
+                if path_only in ("/", "/index.html"):
+                    if not has_cookie and self._session_ok():
+                        self._send_bootstrap()
+                        return
+                    if not self._session_ok():
                         self._deny(
                             403,
-                            "缺少或无效的访问令牌。"
-                            "请使用应用内给出的完整地址（含 ?t=...）访问。",
+                            "缺少或无效的访问令牌。请使用应用内给出的完整地址"
+                            "（含 ?t=...）访问。",
                         )
                         return
+                    super().do_GET()
+                    return
+
+                # 静态脚本与 API 都要求会话 Cookie / 令牌。
+                if not self._session_ok():
+                    self._deny(
+                        403,
+                        "缺少或无效的访问令牌。请使用应用内给出的完整地址"
+                        "（含 ?t=...）访问。",
+                    )
+                    return
 
                 if path_only == "/api/docs":
                     self._handle_docs_api()

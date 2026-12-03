@@ -470,6 +470,21 @@ def setup_menus(main_window):
     mobile_view_action.triggered.connect(main_window._start_mobile_server)
     help_menu.addAction(mobile_view_action)
 
+    # 局域网手机查看（需显式确认）
+    lan_mobile_action = QAction(
+        tr("menu.help.mobile_view_lan", "🌐 局域网手机查看"), main_window
+    )
+    lan_mobile_action.triggered.connect(
+        lambda: main_window._start_mobile_server(allow_lan=True)
+    )
+    help_menu.addAction(lan_mobile_action)
+
+    stop_mobile_action = QAction(
+        tr("menu.help.mobile_stop", "⏹ 停止手机查看服务"), main_window
+    )
+    stop_mobile_action.triggered.connect(main_window._stop_mobile_server)
+    help_menu.addAction(stop_mobile_action)
+
     # 插件市场
     plugin_market_action = QAction(
         tr("menu.help.plugin_market", "🔌 插件市场"), main_window
