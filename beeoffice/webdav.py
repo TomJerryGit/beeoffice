@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt
 from beeoffice.plugins.webdav_sync import WebDAVConfig
 from beeoffice.async_task import AsyncTaskManager
 from beeoffice.i18n import tr
+from beeoffice.cloud_security import InsecureWebDAVError, validate_webdav_url
 
 
 def show_webdav_settings(parent):
@@ -65,9 +66,12 @@ def show_webdav_settings(parent):
     def save_config():
         """保存配置"""
         text_url = url.text().strip()
-        # 校验 URL
-        if text_url and not (text_url.startswith("http://") or text_url.startswith("https://")):
-            QMessageBox.warning(dlg, tr("auto.webdav.b859c7be", "错误"), tr("auto.webdav.6f7b037c", "地址必须以 http:// 或 https:// 开头"))
+        try:
+            text_url = validate_webdav_url(text_url)
+        except InsecureWebDAVError as e:
+            QMessageBox.warning(
+                dlg, tr("auto.webdav.b859c7be", "错误"), str(e)
+            )
             return
         config.url = text_url
         config.username = user.text().strip()
@@ -84,9 +88,14 @@ def show_webdav_settings(parent):
             QMessageBox.warning(dlg, tr("auto.webdav.ab3656a9", "提示"), tr("auto.webdav.c0d8905a", "请先填写地址"))
             return
         try:
+            safe_url = validate_webdav_url(url.text().strip())
+        except InsecureWebDAVError as e:
+            QMessageBox.warning(dlg, tr("auto.webdav.b859c7be", "错误"), str(e))
+            return
+        try:
             from webdav3.client import Client
             client = Client({
-                "webdav_hostname": url.text().strip(),
+                "webdav_hostname": safe_url,
                 "webdav_login": user.text().strip(),
                 "webdav_password": pwd.text(),
             })
@@ -114,6 +123,11 @@ def sync_now(parent):
     if not config.url:
         QMessageBox.information(parent, tr("auto.webdav.ab3656a9", "提示"), tr("auto.webdav.253a128f", "WebDAV 地址未配置"))
         return
+    try:
+        safe_url = validate_webdav_url(config.url)
+    except InsecureWebDAVError as e:
+        QMessageBox.warning(parent, tr("auto.webdav.5521e368", "警告"), str(e))
+        return
 
     # 防止重复同步
     worker_ref = getattr(parent, '_sync_worker', None)
@@ -131,7 +145,7 @@ def sync_now(parent):
     # 创建同步 worker
     from beeoffice.plugins.webdav_sync import WebDAVSyncWorker
     worker = WebDAVSyncWorker(
-        config.url,
+        safe_url,
         config.username,
         config.password,
         str(Path.home() / ".beeoffice_data"),

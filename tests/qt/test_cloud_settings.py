@@ -67,6 +67,18 @@ class TestSaveValidation:
         dlg._save()
         assert warned, "非法 URL 应弹警告"
 
+    def test_webdav_plain_http_remote_rejected(self, dlg, monkeypatch):
+        from PySide6.QtWidgets import QMessageBox
+        warned = []
+        monkeypatch.setattr(
+            QMessageBox, "warning",
+            staticmethod(lambda *a, **k: warned.append(a)),
+        )
+        dlg.type_combo.setCurrentIndex(0)
+        dlg.url_edit.setText("http://example.com/dav")
+        dlg._save()
+        assert warned, "远程 http WebDAV 应被拒绝"
+
     def test_webdav_valid_url_accepted(self, dlg, monkeypatch):
         from PySide6.QtWidgets import QMessageBox
         infos = []

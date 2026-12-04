@@ -17,6 +17,7 @@ from PySide6.QtCore import Qt
 
 from beeoffice.settings import AppSettings
 from beeoffice.i18n import tr
+from beeoffice.cloud_security import InsecureWebDAVError, validate_webdav_url
 
 
 class CloudSettingsDialog(QDialog):
@@ -185,8 +186,12 @@ class CloudSettingsDialog(QDialog):
         # 按类型收集字段
         if cloud_type == "webdav":
             url = self.url_edit.text().strip()
-            if url and not (url.startswith("http://") or url.startswith("https://")):
-                QMessageBox.warning(self, tr("auto.cloud_settings.b859c7be", "错误"), tr("auto.cloud_settings.958c3e9e", "WebDAV 地址必须以 http:// 或 https:// 开头"))
+            try:
+                url = validate_webdav_url(url)
+            except InsecureWebDAVError as e:
+                QMessageBox.warning(
+                    self, tr("auto.cloud_settings.b859c7be", "错误"), str(e)
+                )
                 return
             config = {
                 "url": url,

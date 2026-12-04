@@ -49,7 +49,7 @@ def _make_worker(local_dir, direction="upload"):
     """构造一个 WebDAVSyncWorker，不启动线程。"""
     from beeoffice.plugins.webdav_sync import WebDAVSyncWorker
     return WebDAVSyncWorker(
-        "http://example.com/webdav",
+        "https://example.com/webdav",
         "user", "pass",
         str(local_dir),
         "/remote",

@@ -22,7 +22,9 @@ class WebDAVSyncWorker(QThread):
 
     def __init__(self, url, username, password, local_dir, remote_dir="/beeoffice", sync_direction="both"):
         super().__init__()
-        self.url = url.rstrip('/'); self.username = username; self.password = password
+        from beeoffice.cloud_security import validate_webdav_url
+        self.url = validate_webdav_url(url).rstrip('/')
+        self.username = username; self.password = password
         self.local_dir = Path(local_dir); self.remote_dir = remote_dir.rstrip('/')
         self.sync_direction = sync_direction
 

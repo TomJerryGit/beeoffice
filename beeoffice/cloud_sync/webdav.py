@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import List, Tuple
 
 from beeoffice.cloud_sync.base import CloudStorage
+from beeoffice.cloud_security import validate_webdav_url
 
 
 class WebDAVStorage(CloudStorage):
@@ -19,7 +20,7 @@ class WebDAVStorage(CloudStorage):
         :param config: 配置字典，包含 url、username、password
         """
         super().__init__(config)
-        self.url = config.get("url", "")
+        self.url = validate_webdav_url(config.get("url", ""))
         self.username = config.get("username", "")
         self.password = config.get("password", "")
         self._client = None

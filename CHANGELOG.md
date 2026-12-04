@@ -7,6 +7,19 @@
 
 ---
 
+## [5.10.2] - 2026-12-04
+
+> R2 Beta 补丁：WebDAV 远程连接强制 https。
+
+### 安全
+- 远程 WebDAV 必须 `https://`；仅回环允许 http。
+- 拒绝 URL 内嵌凭据、fragment、非 http(s) 协议。
+- 保存、连接测试、worker、CloudStorage 四层校验。
+- 新增 `tests/unit/test_cloud_security.py` 与设置页回归。
+
+### 测试
+- 全量 **1793 passed, 1 skipped**；unit **881 passed, 1 skipped**。
+
 ## [5.10.1] - 2026-12-04
 
 > R2 Beta 补丁：蜜演同步局域网观众 UI。
