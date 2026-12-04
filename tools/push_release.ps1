@@ -28,7 +28,7 @@ param(
     [int]$Attempts = 5
 )
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 
 function Write-Info([string]$Message) {
     Write-Host "[push] $Message" -ForegroundColor Cyan
