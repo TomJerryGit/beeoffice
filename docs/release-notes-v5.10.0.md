@@ -30,8 +30,8 @@
   SHA-256 `10edc908cc9cc72a6481c255bb825851adca7c676bc72be66b17821e586604e3`。
 - 干净室安装器：`BeeOffice-Setup-v5.10.0.exe` **197.1 MB**，
   SHA-256 `56d27a4871a737ee184f2bf845558fd2b02094daff13c801b1cd528c4a9e2248`。
-- `verify_release` / `release_check`：待构建后回填。
-- 打包 exe 启动：待构建后回填。
+- `verify_release` / `release_check`：通过（Unsigned；安装器新鲜度通过）。
+- 打包 exe 启动：约 **3.4 s**，加载 4 个插件，无 crash 日志。
 
 ## 验证豁免 / 未验证项
 
