@@ -224,6 +224,17 @@ class ToolbarMixin:
         self._sync_btn = btn_sync
         toolbar.addWidget(btn_sync)
 
+        # R2：显式局域网观众模式（带风险确认）
+        btn_lan_sync = QPushButton("🌐 观众")
+        btn_lan_sync.setToolTip(
+            "允许同一局域网观众访问（需确认；结束后请停止同步）"
+        )
+        btn_lan_sync.clicked.connect(
+            lambda: self._start_sync_mode(allow_lan=True)
+        )
+        self._lan_sync_btn = btn_lan_sync
+        toolbar.addWidget(btn_lan_sync)
+
         # 任务 1.3：AI 配图
         btn_image_suggest = QPushButton("🖼️ 配图")
         btn_image_suggest.setToolTip(
@@ -327,6 +338,7 @@ class ToolbarMixin:
             ("历史", "历史", "track"),
             ("评论", "评论", "comment"),
             ("同步", "同步", "link"),
+            ("局域网观众", "观众", "link"),
         ):
             tool_group.add_small_button(
                 label, target, _clone_click(target), icon_name=icon_name

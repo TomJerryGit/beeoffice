@@ -163,3 +163,47 @@ def test_sync_clipboard_and_cleanup_errors(show, monkeypatch):
     show._sync_server = BadStop()
     show._cleanup_sync()
     assert show._sync_server is None
+
+
+def test_lan_sync_requires_confirmation(show, monkeypatch):
+    """局域网观众必须二次确认，并把 host 传给 SyncServer。"""
+    created = []
+
+    class LanFakeServer:
+        def __init__(self, *a, **k):
+            self.kwargs = k
+            created.append(self)
+
+        def start(self):
+            return True
+
+        def stop(self):
+            pass
+
+        def get_viewer_url(self):
+            return "http://192.168.1.5:8765/?t=x"
+
+        def broadcast_slide(self, **k):
+            pass
+
+    monkeypatch.setattr(sync_mixin, "SyncServer", LanFakeServer)
+    show._show_sync_dialog = lambda: None
+    show._sync_server = None
+    show._sync_enabled = False
+    show._slides_html = ["a"]
+
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda *a, **k: QMessageBox.No)
+    )
+    show._start_sync_mode(allow_lan=True)
+    assert created == []
+    assert show._sync_server is None
+
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda *a, **k: QMessageBox.Yes)
+    )
+    show._start_sync_mode(allow_lan=True)
+    assert created
+    assert created[-1].kwargs.get("host") == "0.0.0.0"
+    assert show._sync_allow_lan is True
+    show._stop_sync_mode()

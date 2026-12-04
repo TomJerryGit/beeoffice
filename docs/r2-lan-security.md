@@ -44,7 +44,9 @@
 - HTTP 观众页与 WebSocket 握手都校验 Host / Origin / Fetch-Site；
 - Host 白名单同时包含 HTTP 端口和 WebSocket 端口；
 - WebSocket 仍需 `?t=` 令牌；
-- 默认仍只监听回环；同步模式的 LAN UI 仍在后续 R2 项。
+- 默认仍只监听回环；
+- 工具栏新增 **🌐 观众**：二次确认后以 `0.0.0.0` 启动 HTTP/WS，观众 URL 使用本机局域网 IP；
+- 原 **📱 同步** 仍只开回环；停止同步后回到回环语义。
 
 ## 5. 验证
 
@@ -52,4 +54,5 @@
 - `tests/unit/test_mobile_api.py`：bootstrap、Cookie、跨站/跨 Host 拒绝、无令牌 403；
 - `tests/unit/test_beeshow_sync_server.py`：WS 握手 Host/Origin；
 - `tests/qt/test_app.py`：局域网查看必须二次确认；
+- `tests/qt/test_beeshow_sync_mixin.py`：局域网观众二次确认、`host=0.0.0.0`；
 - `tests/qt/test_app_dispatch.py`：原有回环启动路径兼容。

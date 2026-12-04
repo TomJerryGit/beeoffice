@@ -55,6 +55,7 @@ class SyncMixin:
         self._sync_server = None
         self._sync_enabled = False
         self._sync_url = ""
+        self._sync_allow_lan = False
         # 激光笔节流：最多 20 次/秒
         self._last_laser_broadcast = 0.0
         self._laser_throttle_interval = 0.05
@@ -67,8 +68,30 @@ class SyncMixin:
         else:
             self._start_sync_mode()
 
-    def _start_sync_mode(self):
-        """开启同步演示"""
+    def _start_sync_mode(self, allow_lan: bool = False):
+        """开启同步演示；allow_lan=True 需用户显式确认。"""
+        if allow_lan:
+            reply = QMessageBox.warning(
+                self,
+                tr("auto.beeshow_sync_mixin.lan_title", "局域网观众同步"),
+                tr(
+                    "auto.beeshow_sync_mixin.lan_warning",
+                    "开启后，同一局域网内的设备都能访问观众页面和幻灯片内容。\n"
+                    "仅建议在可信网络使用；演示结束后请立即停止同步。\n\n"
+                    "继续开启？",
+                ),
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if reply != QMessageBox.Yes:
+                return
+
+        if self._sync_enabled and self._sync_server is not None:
+            if bool(getattr(self, "_sync_allow_lan", False)) == bool(allow_lan):
+                self._show_sync_dialog()
+                return
+            self._stop_sync_mode()
+
         if not self._slides_html:
             QMessageBox.information(
                 self, tr("auto.beeshow_sync_mixin.ab3656a9", "提示"), tr("auto.beeshow_sync_mixin.63565334", "请先编写幻灯片内容")
@@ -80,6 +103,7 @@ class SyncMixin:
             self._sync_server = SyncServer(
                 http_port=8765,
                 ws_port=8766,
+                host="0.0.0.0" if allow_lan else "127.0.0.1",
             )
             if not self._sync_server.start():
                 QMessageBox.warning(
@@ -94,6 +118,7 @@ class SyncMixin:
                 return
 
             self._sync_enabled = True
+            self._sync_allow_lan = bool(allow_lan)
             self._sync_url = self._sync_server.get_viewer_url()
 
             # 广播当前状态
@@ -121,6 +146,7 @@ class SyncMixin:
             self._sync_server = None
 
         self._sync_enabled = False
+        self._sync_allow_lan = False
         self._sync_url = ""
         self._set_status(tr("auto.beeshow_sync_mixin.dafa0043", "📱 同步演示已关闭"), 2000)
 
@@ -197,6 +223,20 @@ class SyncMixin:
             "color:#E65100;padding:8px;}"
         )
         layout.addWidget(title)
+
+        if getattr(self, "_sync_allow_lan", False):
+            warn = QLabel(
+                tr(
+                    "auto.beeshow_sync_mixin.lan_banner",
+                    "⚠ 局域网模式：同一网络的设备均可访问；结束后请停止同步。",
+                )
+            )
+            warn.setStyleSheet(
+                "QLabel{background:#FFF3E0;color:#B71C1C;padding:8px;"
+                "border:1px solid #FFB300;border-radius:4px;font-size:12px;}"
+            )
+            warn.setWordWrap(True)
+            layout.addWidget(warn)
 
         # 观众 URL
         url_label = QLabel(self._sync_url)
