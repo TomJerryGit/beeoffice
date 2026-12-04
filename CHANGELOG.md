@@ -7,6 +7,18 @@
 
 ---
 
+## [5.10.3] - 2026-12-04
+
+> R2 Beta 补丁：OAuth Token UI。
+
+### 改进
+- OneDrive/Google Drive Access Token 改为密码遮罩。
+- 增加本机 DPAPI 存储与重新授权说明。
+- 401/403 明确提示“需要重新授权”，不再只报通用失败。
+
+### 测试
+- 全量 **1796 passed, 1 skipped**；unit **881 passed, 1 skipped**。
+
 ## [5.10.2] - 2026-12-04
 
 > R2 Beta 补丁：WebDAV 远程连接强制 https。

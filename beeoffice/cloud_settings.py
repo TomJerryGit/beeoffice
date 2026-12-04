@@ -67,18 +67,26 @@ class CloudSettingsDialog(QDialog):
         self.onedrive_page = QWidget()
         onedrive_form = QFormLayout(self.onedrive_page)
         self.onedrive_token_edit = QLineEdit()
+        self.onedrive_token_edit.setEchoMode(QLineEdit.Password)
         self.onedrive_token_edit.setPlaceholderText("OAuth Access Token")
         onedrive_form.addRow("Access Token:", self.onedrive_token_edit)
-        onedrive_form.addRow(QLabel(tr("auto.cloud_settings.506d9b43", "提示：需从 Microsoft Graph API 获取")))
+        onedrive_form.addRow(QLabel(tr(
+            "auto.cloud_settings.oauth_hint",
+            "Token 仅保存在本机（Windows DPAPI）；过期/401 时请重新授权获取。",
+        )))
         self.stack.addWidget(self.onedrive_page)
 
         # ---- Google Drive 字段 ----
         self.gdrive_page = QWidget()
         gdrive_form = QFormLayout(self.gdrive_page)
         self.gdrive_token_edit = QLineEdit()
+        self.gdrive_token_edit.setEchoMode(QLineEdit.Password)
         self.gdrive_token_edit.setPlaceholderText("OAuth Access Token")
         gdrive_form.addRow("Access Token:", self.gdrive_token_edit)
-        gdrive_form.addRow(QLabel(tr("auto.cloud_settings.7ac31a8a", "提示：需从 Google Drive API 获取")))
+        gdrive_form.addRow(QLabel(tr(
+            "auto.cloud_settings.oauth_hint",
+            "Token 仅保存在本机（Windows DPAPI）；过期/401 时请重新授权获取。",
+        )))
         self.stack.addWidget(self.gdrive_page)
 
         layout.addWidget(self.stack)
@@ -298,6 +306,17 @@ class CloudSettingsDialog(QDialog):
 
         def on_error(err):
             finish()
+            if "OAUTH_EXPIRED" in str(err):
+                QMessageBox.warning(
+                    self,
+                    tr("auto.cloud_settings.oauth_expired_title", "需要重新授权"),
+                    tr(
+                        "auto.cloud_settings.oauth_expired",
+                        "Access Token 已过期或无权限（HTTP {status}）。\n"
+                        "请重新授权/获取新 Token 后重试。",
+                    ).format(status=str(err).split(":")[-1]),
+                )
+                return
             QMessageBox.warning(
                 self, tr("auto.cloud_settings.3e3c8068", "失败"), err
             )
@@ -335,6 +354,8 @@ class CloudSettingsDialog(QDialog):
             )
             if resp.status_code == 200:
                 return "onedrive"
+            if resp.status_code in (401, 403):
+                raise RuntimeError(f"OAUTH_EXPIRED:{resp.status_code}")
             raise RuntimeError(f"OneDrive 返回状态码: {resp.status_code}")
 
         resp = requests.get(
@@ -345,6 +366,8 @@ class CloudSettingsDialog(QDialog):
         )
         if resp.status_code == 200:
             return "googledrive"
+        if resp.status_code in (401, 403):
+            raise RuntimeError(f"OAUTH_EXPIRED:{resp.status_code}")
         raise RuntimeError(f"Google Drive 返回状态码: {resp.status_code}")
 
 

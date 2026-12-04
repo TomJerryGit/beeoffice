@@ -279,8 +279,6 @@
   "auto.cloud_settings.cdfab96f": "Saved",
   "auto.cloud_settings.cae5d135": "Cloud storage settings saved",
   "auto.cloud_settings.99e92297": "Storage type:",
-  "auto.cloud_settings.506d9b43": "Hint: obtain one from the Microsoft Graph API",
-  "auto.cloud_settings.7ac31a8a": "Hint: obtain one from the Google Drive API",
   "auto.cloud_settings.b859c7be": "Error",
   "auto.cloud_settings.ab3656a9": "Notice",
   "auto.cloud_settings.5f916474": "Enter the WebDAV address first",
@@ -1477,5 +1475,8 @@
   "pdf.pages.command": "PDF: Page Tools",
   "pdf.pages.command_desc": "Merge / extract / delete / rotate / split PDF pages",
   "pdf.extra.command": "PDF: Bookmarks & Signature",
-  "macro.console.command": "Macro Console"
+  "macro.console.command": "Macro Console",
+  "auto.cloud_settings.oauth_hint": "Token is stored locally (Windows DPAPI); reauthorize when expired/401.",
+  "auto.cloud_settings.oauth_expired_title": "Reauthorization required",
+  "auto.cloud_settings.oauth_expired": "Access Token is expired or lacks permission (HTTP {status}). Reauthorize and try again."
 }

@@ -84,3 +84,43 @@ def test_probe_function_returns_codes(monkeypatch):
     from beeoffice.cloud_settings import CloudSettingsDialog
     assert CloudSettingsDialog._probe_connection("onedrive", "tok") == "onedrive"
     assert CloudSettingsDialog._probe_connection("googledrive", "tok") == "googledrive"
+
+
+def test_probe_marks_401_as_oauth_expired(monkeypatch):
+    import requests
+
+    class _Resp:
+        status_code = 401
+
+    monkeypatch.setattr(requests, "get", lambda *a, **k: _Resp())
+    from beeoffice.cloud_settings import CloudSettingsDialog
+
+    import pytest
+    with pytest.raises(RuntimeError, match="OAUTH_EXPIRED:401"):
+        CloudSettingsDialog._probe_connection("onedrive", "tok")
+    with pytest.raises(RuntimeError, match="OAUTH_EXPIRED:401"):
+        CloudSettingsDialog._probe_connection("googledrive", "tok")
+
+
+def test_oauth_expired_shows_reauth_message(qtbot, dialog, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    from beeoffice.async_task import AsyncTaskManager
+
+    scheduled = {}
+
+    def fake_run(fn, *args, **kwargs):
+        scheduled.update(kwargs)
+
+    warnings = []
+    monkeypatch.setattr(AsyncTaskManager, "run", staticmethod(fake_run))
+    monkeypatch.setattr(
+        QMessageBox, "warning", staticmethod(lambda *a, **k: warnings.append(a))
+    )
+
+    dialog.type_combo.setCurrentIndex(1)  # OneDrive
+    dialog.onedrive_token_edit.setText("tok")
+    dialog._test_connection()
+    scheduled["on_error"]("OAUTH_EXPIRED:401")
+
+    assert warnings, "过期 Token 应弹出提示"
+    assert "重新授权" in str(warnings[-1]) or "过期" in str(warnings[-1])

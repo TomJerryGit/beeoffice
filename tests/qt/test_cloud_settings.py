@@ -27,6 +27,11 @@ class TestInit:
     def test_has_auto_sync_check(self, dlg):
         assert dlg.auto_sync_check is not None
 
+    def test_oauth_tokens_are_masked(self, dlg):
+        from PySide6.QtWidgets import QLineEdit
+        assert dlg.onedrive_token_edit.echoMode() == QLineEdit.Password
+        assert dlg.gdrive_token_edit.echoMode() == QLineEdit.Password
+
 
 class TestTypeSwitch:
     def test_switch_to_onedrive(self, dlg):
