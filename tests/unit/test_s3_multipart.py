@@ -123,3 +123,32 @@ def test_pause_and_resume_multipart(tmp_path, monkeypatch):
     saved = json.loads(state.read_text(encoding="utf-8"))
     assert saved["status"] == "completed"
     stubber2.deactivate()
+
+
+def test_moto_real_multipart_pause_resume(tmp_path, monkeypatch):
+    """用 moto 的真实 S3 API 验证暂停/恢复，而不只是 Stubber 顺序。"""
+    moto = pytest.importorskip("moto")
+    from moto import mock_aws
+    import boto3
+
+    data = tmp_path / "file.bin"
+    data.write_bytes(b"x" * (6 * 1024 * 1024 + 3))
+    state = tmp_path / "upload.json"
+
+    with mock_aws():
+        client = boto3.client(
+            "s3",
+            region_name="us-east-1",
+            aws_access_key_id="a",
+            aws_secret_access_key="b",
+        )
+        monkeypatch.setattr(s3m, "make_client", lambda args: client)
+        client.create_bucket(Bucket="test-bucket")
+        assert s3m.cmd_upload(_args(data, state, stop=1)) == 0
+        assert json.loads(state.read_text(encoding="utf-8"))["status"] == "uploading"
+        assert s3m.cmd_upload(_args(data, state)) == 0
+        saved = json.loads(state.read_text(encoding="utf-8"))
+        assert saved["status"] == "completed"
+        head = client.head_object(Bucket="test-bucket", Key="releases/v1/file.bin")
+        assert head["ContentLength"] == data.stat().st_size
+        assert head["Metadata"]["sha256"] == saved["sha256"]
