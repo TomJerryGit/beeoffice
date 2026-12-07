@@ -5,6 +5,7 @@
 """
 import re
 import json
+import html
 import pandas as pd
 from datetime import datetime
 from PySide6.QtWidgets import (
@@ -883,13 +884,25 @@ class DataMixin:
         r2 = max(i.row() for i in indexes)
         c2 = max(i.column() for i in indexes)
         lines = []
+        html_rows = []
         for r in range(r1, r2 + 1):
             row = []
+            html_cells = []
             for c in range(c1, c2 + 1):
                 value = self.model.get_value(r, c)
-                row.append("" if value is None else str(value))
+                text = "" if value is None else str(value)
+                row.append(text)
+                html_cells.append(
+                    "<td>" + html.escape(text).replace("\n", "<br>") + "</td>"
+                )
             lines.append("\t".join(row))
-        QApplication.clipboard().setText("\n".join(lines))
+            html_rows.append("<tr>" + "".join(html_cells) + "</tr>")
+        tsv = "\n".join(lines)
+        from PySide6.QtCore import QMimeData
+        mime = QMimeData()
+        mime.setText(tsv)
+        mime.setHtml("<table border='1'>" + "".join(html_rows) + "</table>")
+        QApplication.clipboard().setMimeData(mime)
         self._set_status(
             tr("auto.beesheet_data_mixin.copied_table", "✅ 已复制为表格（可直接粘贴到蜜写）"), 2500
         )
