@@ -205,12 +205,24 @@ class RichTextEditor(QTextEdit):
             col = self._bee_resize["col"]
             widths = list(self._bee_resize["widths"])
             dx = event.position().x() - self._bee_resize["start_x"]
-            widths[col] = max(20, widths[col] + dx)
+            # Move the divider, not the whole table: the right neighbour
+            # absorbs the opposite delta so the table stays inside the page
+            # and the user can stop at any position.
+            left = max(20, widths[col] + dx)
+            if col + 1 < len(widths):
+                right = max(20, widths[col + 1] - dx)
+                applied = left - widths[col]
+                widths[col] = left
+                widths[col + 1] = right
+            else:
+                applied = left - widths[col]
+                widths[col] = left
             fmt = table.format()
             fmt.setColumnWidthConstraints(
-                [QTextLength(QTextLength.FixedLength, w) for w in widths]
+                [QTextLength(QTextLength.FixedLength, max(20, w)) for w in widths]
             )
             table.setFormat(fmt)
+            self._bee_resize["applied"] = applied
             event.accept()
             return
         hit = self._table_col_boundary(event.position().toPoint())
