@@ -782,6 +782,12 @@ class UIMixin:
         """绑定所有快捷键"""
         QShortcut(QKeySequence.Undo, self).activated.connect(self.undo)
         QShortcut(QKeySequence.Redo, self).activated.connect(self.redo)
+        # Ctrl+C in the sheet copies a real TSV/HTML table so Word paste
+        # remains editable. WidgetShortcut keeps the cell editor's own
+        # Ctrl+C working while editing text.
+        copy_shortcut = QShortcut(QKeySequence.Copy, self.table_view)
+        copy_shortcut.setContext(Qt.WidgetShortcut)
+        copy_shortcut.activated.connect(self._copy_selection_as_table)
         QShortcut(QKeySequence("Ctrl+D"), self).activated.connect(
             self._shortcut_fill_down
         )
