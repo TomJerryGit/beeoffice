@@ -138,6 +138,7 @@ class RichTextEditor(QTextEdit):
         self.setReadOnly(False)
         self.setTextInteractionFlags(Qt.TextEditorInteraction)
         self._bee_resize = None
+        self._bee_row_resize = None
         self._current_file_dir = str(Path.home())
         self.apply_theme()
         # 光标移动时通知父窗口
@@ -171,6 +172,50 @@ class RichTextEditor(QTextEdit):
         except Exception:
             return None
 
+    def _table_rows(self, table):
+        return max(1, table.rows())
+
+    def _table_row_boundary(self, pos):
+        """Return (table, row, boundary_y) for a horizontal row boundary."""
+        try:
+            cursor = self.cursorForPosition(pos)
+            table = cursor.currentTable()
+            if table is None or table.rows() < 2:
+                return None
+            best = None
+            for row in range(1, table.rows()):
+                boundary = self.cursorRect(
+                    table.cellAt(row, 0).firstCursorPosition()
+                ).top()
+                distance = abs(pos.y() - boundary)
+                if distance <= 6 and (best is None or distance < best[0]):
+                    best = (distance, table, row - 1, boundary)
+            if best is None:
+                return None
+            return best[1], best[2], best[3]
+        except Exception:
+            return None
+
+    def _row_bottom_margins(self, table, row):
+        margins = []
+        for column in range(table.columns()):
+            try:
+                block = table.cellAt(row, column).lastCursorPosition().block()
+                margins.append(float(block.blockFormat().bottomMargin()))
+            except Exception:
+                margins.append(0.0)
+        return margins
+
+    def _set_row_bottom_margin(self, table, row, values):
+        for column, value in enumerate(values):
+            try:
+                cursor = table.cellAt(row, column).lastCursorPosition()
+                fmt = cursor.blockFormat()
+                fmt.setBottomMargin(max(0.0, float(value)))
+                cursor.setBlockFormat(fmt)
+            except Exception:
+                pass
+
     def _table_widths(self, table):
         widths = []
         for c in range(table.columns()):
@@ -197,9 +242,26 @@ class RichTextEditor(QTextEdit):
                 self.viewport().setCursor(Qt.SizeHorCursor)
                 event.accept()
                 return
+            row_hit = self._table_row_boundary(event.position().toPoint())
+            if row_hit:
+                table, row, boundary = row_hit
+                self._bee_row_resize = {
+                    "table": table, "row": row, "start_y": event.position().y(),
+                    "margins": self._row_bottom_margins(table, row),
+                }
+                self.viewport().setCursor(Qt.SizeVerCursor)
+                event.accept()
+                return
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):  # noqa: N802
+        if self._bee_row_resize:
+            state = self._bee_row_resize
+            dy = event.position().y() - state["start_y"]
+            values = [max(0.0, margin + dy) for margin in state["margins"]]
+            self._set_row_bottom_margin(state["table"], state["row"], values)
+            event.accept()
+            return
         if self._bee_resize:
             table = self._bee_resize["table"]
             col = self._bee_resize["col"]
@@ -226,10 +288,20 @@ class RichTextEditor(QTextEdit):
             event.accept()
             return
         hit = self._table_col_boundary(event.position().toPoint())
-        self.viewport().setCursor(Qt.SizeHorCursor if hit else Qt.IBeamCursor)
+        if hit:
+            self.viewport().setCursor(Qt.SizeHorCursor)
+        elif self._table_row_boundary(event.position().toPoint()):
+            self.viewport().setCursor(Qt.SizeVerCursor)
+        else:
+            self.viewport().setCursor(Qt.IBeamCursor)
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):  # noqa: N802
+        if self._bee_row_resize:
+            self._bee_row_resize = None
+            self.viewport().setCursor(Qt.IBeamCursor)
+            event.accept()
+            return
         if self._bee_resize:
             self._bee_resize = None
             self.viewport().setCursor(Qt.IBeamCursor)

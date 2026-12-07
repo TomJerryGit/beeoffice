@@ -853,3 +853,18 @@ class PagedCanvas(QWidget):
     def mousePressEvent(self, event):  # noqa: N802
         self.setFocus()
         super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event):  # noqa: N802
+        """Double-click a table/image to switch to the editable rich editor."""
+        try:
+            pos = self._view._position_at(event.position())
+            if pos is not None:
+                cursor = QTextCursor(self._source)
+                cursor.setPosition(pos)
+                if cursor.currentTable() is not None or self._image_at_position(pos) is not None:
+                    self.object_edit_requested.emit(pos)
+                    event.accept()
+                    return
+        except Exception:
+            pass
+        super().mouseDoubleClickEvent(event)

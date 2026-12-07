@@ -34,8 +34,8 @@
 
 | 级别 | 缺陷 | 影响 | 建议 |
 |---|---|---|---|
-| P1 | 分页画布与连续编辑器双面 | 用户以为在编辑，实际点到画布/预览 | 画布内单击对象直接切连续编辑，或在画布上隐藏编辑类按钮 |
-| P1 | 行高拖拽不支持 | 无法像 Word 拖行边界 | 需要独立行高模型：记录行高，重建 QTextTable，处理跨页/合并 |
+| P2 | 分页画布与连续编辑器双面 | 用户以为在编辑，实际点到画布/预览 | 已支持双击表格/图片切回连续编辑；仍建议加状态提示 |
+| P2 | 行高拖拽为近似实现 | 通过单元格底部边距调整，DOCX 导出不保证保留行高 | 需要独立行高模型才能达到 Word 保真 |
 | P2 | 整表宽度手柄不存在 | 只能拖内部列边界 | 增加表格选择框和右/下缩放手柄 |
 | P2 | 右键菜单是唯一删除入口 | Delete 键选中表格无效 | 增加表格选择状态和 Delete 处理 |
 | P2 | 预览区只读 | 用户可能在右侧预览点击 | 预览区加“只读预览”标识，或点击自动跳编辑区 |
@@ -49,7 +49,7 @@
 ## 测试证据
 
 ```text
-tests/qt/test_beewrite_rich_editor_more.py       10 passed
+tests/qt/test_beewrite_rich_editor_more.py       11 passed
 tests/qt/test_beewrite_table_integration.py      1 passed
 ```
 
@@ -60,7 +60,9 @@ tests/qt/test_beewrite_table_integration.py      1 passed
 - 两列边界命中；
 - 拖动后生成列宽约束；
 - 删除整个表格；
-- BeeWrite 默认连续编辑面，不落到 PagedCanvas。
+- BeeWrite 默认连续编辑面，不落到 PagedCanvas；
+- 行边界命中；
+- 双击画布对象触发 `object_edit_requested`。
 
 ## 根因
 
@@ -81,5 +83,5 @@ tests/qt/test_beewrite_table_integration.py      1 passed
 ## 当前判断
 
 - **基础表格编辑路径已通过自动化测试**；
-- **行高拖拽仍不可用**，不能宣称“完整 Word 表格”；
+- **行高拖拽为边距近似**，不能宣称“完整 Word 表格”；
 - 用户截图中的畸形表格大概率是修复前拖拽/图片粘贴留下的文档状态，需新建表格复测。

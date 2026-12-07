@@ -106,6 +106,28 @@ def test_table_cell_can_be_clicked_and_edited(editor, qtbot):
     assert "7" in cell.firstCursorPosition().block().text()
 
 
+def test_table_row_boundary_is_detected(editor, qtbot):
+    editor.resize(900, 600)
+    editor.show()
+    qtbot.waitExposed(editor)
+    editor.insert_dataframe_table(pd.DataFrame({"A": [1, 2], "B": [3, 4]}))
+    tables = [
+        frame for frame in editor.document().rootFrame().childFrames()
+        if isinstance(frame, QTextTable)
+    ]
+    table = tables[0]
+    boundary = editor.cursorRect(
+        table.cellAt(1, 0).firstCursorPosition()
+    ).top()
+    point = QPoint(
+        editor.cursorRect(table.cellAt(0, 0).firstCursorPosition()).center().x(),
+        boundary,
+    )
+    hit = editor._table_row_boundary(point)
+    assert hit is not None
+    assert hit[1] == 0
+
+
 def test_table_column_drag_sets_width_constraints(editor, qtbot):
     editor.resize(900, 600)
     editor.show()
