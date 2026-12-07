@@ -111,7 +111,7 @@ def main():
                 QTimer.singleShot(200, lambda p=filepath: window._open_recent(p))
 
     elapsed = time.perf_counter() - t0
-    print(f"🐝 蜜蜂办公 v{__version__} 启动成功！耗时: {elapsed * 1000:.0f}ms")
+    print(f"BeeOffice v{__version__} started in {elapsed * 1000:.0f}ms")
     logging.info(f"启动完成，耗时: {elapsed * 1000:.0f}ms")
 
     sys.exit(app.exec())
