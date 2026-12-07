@@ -65,6 +65,28 @@ def test_excel_style_image_plus_tsv_pastes_as_editable_table(editor):
     assert "A" in editor.toPlainText()
 
 
+def test_table_column_boundary_is_detected(editor, qtbot):
+    """两列表格在列边界上必须能命中拖拽手柄。"""
+    editor.resize(900, 600)
+    editor.show()
+    qtbot.waitExposed(editor)
+    editor.insert_dataframe_table(pd.DataFrame({"A": [1], "B": [2]}))
+    tables = [
+        frame for frame in editor.document().rootFrame().childFrames()
+        if isinstance(frame, QTextTable)
+    ]
+    table = tables[0]
+    boundary = editor.cursorRect(
+        table.cellAt(0, 1).firstCursorPosition()
+    ).left()
+    point = QPoint(boundary, editor.cursorRect(
+        table.cellAt(0, 0).firstCursorPosition()
+    ).center().y())
+    hit = editor._table_col_boundary(point)
+    assert hit is not None
+    assert hit[1] == 0
+
+
 def test_dataframe_table(editor):
     editor.insert_dataframe_table(pd.DataFrame({"A": [1, 2], "B": ["x", "y"]}))
     assert "| A | B |" in editor.to_markdown() or "A" in editor.toPlainText()

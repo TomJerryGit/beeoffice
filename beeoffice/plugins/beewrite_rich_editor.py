@@ -145,20 +145,29 @@ class RichTextEditor(QTextEdit):
 
     # ==================== 表格列宽拖拽 ====================
     def _table_col_boundary(self, pos):
-        """返回 (table, column, boundary_x) 或 None。"""
+        """返回 (table, column, boundary_x) 或 None。
+
+        Do not infer the column from cellAt(cursor): clicking exactly on a
+        boundary often resolves to the right-hand cell, which made a
+        two-column table return None (the last column has no right neighbour).
+        Scan every internal boundary instead.
+        """
         try:
             cursor = self.cursorForPosition(pos)
             table = cursor.currentTable()
             if table is None or table.columns() < 2:
                 return None
-            cell = table.cellAt(cursor)
-            col = cell.column()
-            if col + 1 >= table.columns():
+            best = None
+            for column in range(1, table.columns()):
+                boundary = self.cursorRect(
+                    table.cellAt(0, column).firstCursorPosition()
+                ).left()
+                distance = abs(pos.x() - boundary)
+                if distance <= 6 and (best is None or distance < best[0]):
+                    best = (distance, table, column - 1, boundary)
+            if best is None:
                 return None
-            boundary = self.cursorRect(table.cellAt(0, col + 1).firstCursorPosition()).left()
-            if abs(pos.x() - boundary) > 6:
-                return None
-            return table, col, boundary
+            return best[1], best[2], best[3]
         except Exception:
             return None
 
@@ -940,6 +949,7 @@ class RichTextEditor(QTextEdit):
 
     def _insert_md_table(self, lines):
         """将 Markdown 表格行渲染为 QTextTable（白底 + 表头淡橙底纹）"""
+        self._leave_paged_for_table()
         if len(lines) < 2:
             return
         hc = self._split_md_row(lines[0])
@@ -1105,6 +1115,16 @@ class RichTextEditor(QTextEdit):
             c.insertText(content, f)
 
     # ==================== 粘贴处理 ====================
+    def _leave_paged_for_table(self):
+        """Tables are editable only in the continuous editor, not the paginated canvas."""
+        try:
+            window = self.window()
+            leave = getattr(window, "_leave_paged_canvas", None)
+            if callable(leave):
+                leave()
+        except Exception:
+            pass
+
     def insertFromMimeData(self, source):
         """粘贴数据：表格 / 图片 / 普通文本
 
@@ -1117,12 +1137,14 @@ class RichTextEditor(QTextEdit):
             if self._looks_like_tsv_table(text):
                 rows = self._parse_tsv(text)
                 if rows and len(rows) >= 2:
+                    self._leave_paged_for_table()
                     self._insert_table_from_rows(rows)
                     return
 
         if source.hasHtml():
             html = source.html()
             if "<table" in html.lower():
+                self._leave_paged_for_table()
                 super().insertFromMimeData(source)
                 return
 
@@ -1181,6 +1203,7 @@ class RichTextEditor(QTextEdit):
 
     def _insert_table_from_rows(self, rows):
         """从二维列表创建 QTextTable（表头加淡橙底纹）"""
+        self._leave_paged_for_table()
         c = self._cursor_at_end()
         if not self._current_block_is_empty(c):
             c.insertBlock()
@@ -1278,6 +1301,7 @@ class RichTextEditor(QTextEdit):
             self._insert_table(rows.value(), cols.value(), hdr.isChecked())
 
     def _insert_table(self, rows, cols, has_header=True):
+        self._leave_paged_for_table()
         c = self._cursor_at_end()
         if not self._current_block_is_empty(c):
             c.insertBlock()
@@ -1303,6 +1327,7 @@ class RichTextEditor(QTextEdit):
                 cur.clearSelection()
 
     def insert_dataframe_table(self, df, title=""):
+        self._leave_paged_for_table()
         if df is None or df.empty:
             return
         c = self._cursor_at_end()

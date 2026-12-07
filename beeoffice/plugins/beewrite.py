@@ -742,32 +742,37 @@ class BeeWriteEditor(
                 getattr(self, "_rich_frame", self.rich_editor)
             )
 
+    def _leave_paged_canvas(self) -> bool:
+        """Switch back to the continuous rich-text editor.
+
+        The paged canvas is a read-only rendering surface for tables/images;
+        object editing and column-boundary dragging require the real editor.
+        """
+        if not hasattr(self, "editor_stack") or not hasattr(self, "_paged_canvas"):
+            return False
+        was_paged = self.editor_stack.currentWidget() is self._paged_canvas
+        if was_paged:
+            btn = getattr(self, "_paged_canvas_btn", None)
+            if btn is not None:
+                btn.blockSignals(True)
+                btn.setChecked(False)
+                btn.blockSignals(False)
+            self._paged_canvas.set_editable(False)
+            self._paged_canvas.release_source_layout()
+            self.editor_stack.setCurrentWidget(
+                getattr(self, "_rich_frame", self.rich_editor)
+            )
+        return was_paged
+
     def _on_canvas_object_edit(self, position: int):
-        btn = getattr(self, "_paged_canvas_btn", None)
-        if btn is not None:
-            btn.blockSignals(True)
-            btn.setChecked(False)
-            btn.blockSignals(False)
-        self._paged_canvas.set_editable(False)
-        self._paged_canvas.release_source_layout()
-        self.editor_stack.setCurrentWidget(
-            getattr(self, "_rich_frame", self.rich_editor)
-        )
+        self._leave_paged_canvas()
         self._on_page_view_position(position)
         self.set_global_status(
             "表格/图片已切回连续编辑（分页画布暂不支持对象内编辑）", 5000
         )
 
     def _on_canvas_find(self):
-        btn = getattr(self, "_paged_canvas_btn", None)
-        if btn is not None:
-            btn.blockSignals(True)
-            btn.setChecked(False)
-            btn.blockSignals(False)
-        self._paged_canvas.set_editable(False)
-        self.editor_stack.setCurrentWidget(
-            getattr(self, "_rich_frame", self.rich_editor)
-        )
+        self._leave_paged_canvas()
         self._find_current()
 
     def _sync_canvas_selection(self, start: int, end: int):
