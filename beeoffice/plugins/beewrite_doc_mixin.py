@@ -648,7 +648,8 @@ class DocMixin:
             return
 
         printer = QPrinter(QPrinter.HighResolution)
-        printer.setPageSize(QPrinter.A4)
+        from PySide6.QtGui import QPageSize
+        printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
 
         preview = QPrintPreviewDialog(printer, self)
         preview.setWindowTitle(tr("auto.beewrite_doc_mixin.b1d3e566", "📄 打印预览"))
