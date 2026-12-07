@@ -76,6 +76,8 @@ class ContextMenuMixin:
             self._show_cell_format_dialog)
         menu.addAction(tr("auto.beesheet_context_menu_mixin.b64b596f", "📋 复制为Markdown")).triggered.connect(
             self._copy_as_markdown)
+        menu.addAction(tr("auto.beesheet_context_menu_mixin.copy_table", "📋 复制为表格")).triggered.connect(
+            self._copy_selection_as_table)
         menu.addAction(tr("auto.beesheet_context_menu_mixin.26ad4c49", "🖼️ 复制为图片")).triggered.connect(
             self._copy_selection_as_image)
         menu.addAction(tr("auto.beesheet_context_menu_mixin.9da9a5ab", "💬 添加批注")).triggered.connect(self._add_comment)

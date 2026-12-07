@@ -871,6 +871,29 @@ class DataMixin:
         QApplication.clipboard().setText("\n".join(lines))
         self._set_status(tr("auto.beesheet_data_mixin.e381a576", "已复制"), 2000)
 
+    def _copy_selection_as_table(self):
+        """Copy the selected range as TSV so Word paste creates an editable table."""
+        sel = self.table_view.selectionModel().selection()
+        if not sel or not sel.indexes():
+            QMessageBox.information(self, tr("auto.beesheet_data_mixin.ab3656a9", "提示"), tr("auto.beesheet_data_mixin.3a1f510c", "请先选中要复制的区域"))
+            return
+        indexes = sel.indexes()
+        r1 = min(i.row() for i in indexes)
+        c1 = min(i.column() for i in indexes)
+        r2 = max(i.row() for i in indexes)
+        c2 = max(i.column() for i in indexes)
+        lines = []
+        for r in range(r1, r2 + 1):
+            row = []
+            for c in range(c1, c2 + 1):
+                value = self.model.get_value(r, c)
+                row.append("" if value is None else str(value))
+            lines.append("\t".join(row))
+        QApplication.clipboard().setText("\n".join(lines))
+        self._set_status(
+            tr("auto.beesheet_data_mixin.copied_table", "✅ 已复制为表格（可直接粘贴到蜜写）"), 2500
+        )
+
     def _copy_selection_as_image(self):
         """复制选中区域为图片"""
         sel = self.table_view.selectionModel().selection()
