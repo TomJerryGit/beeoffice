@@ -144,6 +144,33 @@ class RichTextEditor(QTextEdit):
         # 光标移动时通知父窗口
         self.cursorPositionChanged.connect(self._notify_cursor_position)
 
+    def _table_at_pos(self, pos):
+        """Find a table whose visual box contains pos, including its edges."""
+        try:
+            for frame in self.document().rootFrame().childFrames():
+                if not isinstance(frame, QTextTable):
+                    continue
+                first = self.cursorRect(
+                    frame.cellAt(0, 0).firstCursorPosition()
+                )
+                last = self.cursorRect(
+                    frame.cellAt(frame.rows() - 1, 0).firstCursorPosition()
+                )
+                left = first.left()
+                top = first.top()
+                right = left + max(
+                    40, self.viewport().width() - 40
+                )
+                constraints = frame.format().columnWidthConstraints()
+                if constraints and len(constraints) == frame.columns():
+                    right = left + sum(max(20, int(c.rawValue())) for c in constraints)
+                bottom = last.bottom() + 80
+                if left - 8 <= pos.x() <= right + 8 and top - 8 <= pos.y() <= bottom:
+                    return frame
+        except Exception:
+            pass
+        return None
+
     # ==================== 表格列宽拖拽 ====================
     def _table_col_boundary(self, pos):
         """返回 (table, column, boundary_x) 或 None。
@@ -157,21 +184,7 @@ class RichTextEditor(QTextEdit):
             cursor = self.cursorForPosition(pos)
             table = cursor.currentTable()
             if table is None:
-                # Near the right edge the position can fall outside the last
-                # cell; recover the table by its vertical extent.
-                for frame in self.document().rootFrame().childFrames():
-                    if not isinstance(frame, QTextTable):
-                        continue
-                    top = self.cursorRect(
-                        frame.cellAt(0, 0).firstCursorPosition()
-                    ).top()
-                    bottom = self.cursorRect(
-                        frame.cellAt(frame.rows() - 1, frame.columns() - 1)
-                        .lastCursorPosition()
-                    ).bottom()
-                    if top - 8 <= pos.y() <= bottom + 8:
-                        table = frame
-                        break
+                table = self._table_at_pos(pos)
             if table is None or table.columns() < 2:
                 return None
             best = None
