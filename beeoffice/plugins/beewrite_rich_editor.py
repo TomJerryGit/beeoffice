@@ -1243,6 +1243,22 @@ class RichTextEditor(QTextEdit):
             c.insertText(content, f)
 
     # ==================== 粘贴处理 ====================
+    def _notify_status(self, message, timeout=3500):
+        try:
+            parent = self.parentWidget()
+            while parent is not None:
+                setter = getattr(parent, "_set_status", None)
+                if callable(setter):
+                    setter(message, timeout)
+                    return
+                setter = getattr(parent, "set_global_status", None)
+                if callable(setter):
+                    setter(message, timeout)
+                    return
+                parent = parent.parentWidget()
+        except Exception:
+            pass
+
     def _leave_paged_for_table(self):
         """Tables are editable only in the continuous editor, not the paginated canvas."""
         try:
@@ -1270,6 +1286,7 @@ class RichTextEditor(QTextEdit):
                 if rows and len(rows) >= 2:
                     self._leave_paged_for_table()
                     self._insert_table_from_rows(rows)
+                    self._notify_status("已粘贴为可编辑表格")
                     return
 
         if source.hasHtml():
@@ -1277,6 +1294,7 @@ class RichTextEditor(QTextEdit):
             if "<table" in html.lower():
                 self._leave_paged_for_table()
                 super().insertFromMimeData(source)
+                self._notify_status("已粘贴为可编辑表格")
                 return
 
         if source.hasImage():
@@ -1288,6 +1306,7 @@ class RichTextEditor(QTextEdit):
                     fp = save_dir / f"image_{int(time.time()*1000)}.png"
                     img.save(str(fp))
                     self.textCursor().insertImage(img, str(fp))
+                    self._notify_status("已粘贴为图片（不可编辑表格）")
                     return
                 except Exception as e:
                     logging.error(f"粘贴图片失败: {e}")

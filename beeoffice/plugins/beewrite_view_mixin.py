@@ -541,6 +541,10 @@ class ViewMixin:
             label.setText(f"{percent}%")
 
     def eventFilter(self, obj, event):
+        if obj is getattr(self, "preview", None) and event.type() == QEvent.MouseButtonPress:
+            self.set_global_status(
+                "右侧是只读预览；请点击左侧编辑区编辑表格", 4000
+            )
         if event.type() == QEvent.Wheel and (event.modifiers() & Qt.ControlModifier):
             delta = event.angleDelta().y()
             if delta:
