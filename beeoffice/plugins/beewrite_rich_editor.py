@@ -156,6 +156,22 @@ class RichTextEditor(QTextEdit):
         try:
             cursor = self.cursorForPosition(pos)
             table = cursor.currentTable()
+            if table is None:
+                # Near the right edge the position can fall outside the last
+                # cell; recover the table by its vertical extent.
+                for frame in self.document().rootFrame().childFrames():
+                    if not isinstance(frame, QTextTable):
+                        continue
+                    top = self.cursorRect(
+                        frame.cellAt(0, 0).firstCursorPosition()
+                    ).top()
+                    bottom = self.cursorRect(
+                        frame.cellAt(frame.rows() - 1, frame.columns() - 1)
+                        .lastCursorPosition()
+                    ).bottom()
+                    if top - 8 <= pos.y() <= bottom + 8:
+                        table = frame
+                        break
             if table is None or table.columns() < 2:
                 return None
             best = None
@@ -167,6 +183,17 @@ class RichTextEditor(QTextEdit):
                 if distance <= 6 and (best is None or distance < best[0]):
                     best = (distance, table, column - 1, boundary)
             if best is None:
+                # The right edge is the whole-table width handle. New tables
+                # always have constraints, so the real last-column width is
+                # available instead of a guessed 120px.
+                constraints = table.format().columnWidthConstraints()
+                if constraints and len(constraints) == table.columns():
+                    last_left = self.cursorRect(
+                        table.cellAt(0, table.columns() - 1).firstCursorPosition()
+                    ).left()
+                    edge = last_left + constraints[-1].rawValue()
+                    if abs(pos.x() - edge) <= 6:
+                        return table, table.columns() - 1, edge
                 return None
             return best[1], best[2], best[3]
         except Exception:
@@ -217,6 +244,9 @@ class RichTextEditor(QTextEdit):
                 pass
 
     def _table_widths(self, table):
+        constraints = table.format().columnWidthConstraints()
+        if constraints and len(constraints) == table.columns():
+            return [max(20, int(c.rawValue())) for c in constraints]
         widths = []
         for c in range(table.columns()):
             try:

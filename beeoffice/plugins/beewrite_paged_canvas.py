@@ -644,6 +644,13 @@ class PagedCanvas(QWidget):
         if etype == QEvent.MouseButtonPress and event.button() == Qt.LeftButton:
             pos = self._view._position_at(event.position())
             if pos is not None:
+                probe = QTextCursor(self._source)
+                probe.setPosition(pos)
+                if probe.currentTable() is not None:
+                    # Tables are edited in the rich editor, not in the
+                    # paginated rendering surface. A single click is enough.
+                    self.object_edit_requested.emit(pos)
+                    return True
                 image = self._image_at_position(pos)
                 if image is not None:
                     fmt = image.charFormat().toImageFormat()

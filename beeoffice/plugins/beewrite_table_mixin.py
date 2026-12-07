@@ -923,7 +923,7 @@ class TableMixin:
 
     def _insert_from_file(self):
         """从 CSV / Excel 文件插入数据"""
-        from PySide6.QtWidgets import QFileDialog
+        from PySide6.QtWidgets import QFileDialog, QInputDialog
 
         path, _ = QFileDialog.getOpenFileName(
             self, tr("auto.beewrite_table_mixin.1e399bfe", "选择数据文件"), "", tr("auto.beewrite_table_mixin.21b176af", "数据文件 (*.csv *.xlsx *.xls)")
@@ -941,9 +941,40 @@ class TableMixin:
                     encoding=chardet.detect(raw).get('encoding', 'utf-8')
                 )
             else:
-                df = pd.read_excel(path)
+                excel = pd.ExcelFile(path)
+                sheet = 0
+                if len(excel.sheet_names) > 1:
+                    name, ok = QInputDialog.getItem(
+                        self,
+                        tr("auto.beewrite_table_mixin.sheet_title", "选择工作表"),
+                        tr("auto.beewrite_table_mixin.sheet_label", "工作表："),
+                        excel.sheet_names,
+                        0,
+                        False,
+                    )
+                    if not ok:
+                        return
+                    sheet = name
+                df = pd.read_excel(excel, sheet_name=sheet)
+            if len(df) > 100:
+                answer = QMessageBox.question(
+                    self,
+                    tr("auto.beewrite_table_mixin.truncate_title", "数据行过多"),
+                    tr(
+                        "auto.beewrite_table_mixin.truncate_body",
+                        "文件有 {rows} 行，编辑器一次最多插入 100 行。\n\n只插入前 100 行？",
+                    ).format(rows=len(df)),
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.No,
+                )
+                if answer != QMessageBox.Yes:
+                    return
+                df = df.head(100)
             title = Path(path).stem
-            self.rich_editor.insert_dataframe_table(df.head(100), title)
+            leave = getattr(self, "_leave_paged_canvas", None)
+            if callable(leave):
+                leave()
+            self.rich_editor.insert_dataframe_table(df, title)
             self._set_status(tr("auto.beewrite_table_mixin.dc0dd2be", "已插入文件数据: {title}").format(title=title), 3000)
         except Exception as e:
             QMessageBox.warning(self, tr("auto.beewrite_table_mixin.a01a8d53", "导入失败"), str(e))
