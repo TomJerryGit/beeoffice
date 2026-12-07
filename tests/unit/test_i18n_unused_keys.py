@@ -14,6 +14,7 @@ i18n 语言包：不允许堆积无人引用的翻译键
     · `cmd.palette.<slug>`          —— commands.py 用 f-string 拼
     · `theme.accent.<color>`        —— menus.py 用 f-string 拼
 """
+import ast
 import json
 import re
 from pathlib import Path
@@ -21,6 +22,44 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LOCALES = ROOT / "beeoffice" / "locales"
 KEEP_PREFIXES = ("theme.accent.", "cmd.palette.")
+
+
+def _used_keys() -> set:
+    """AST 收集 tr("key", ...) 的字面量 key；不把注释/文档字符串当引用。"""
+    keys = set()
+    for p in (ROOT / "beeoffice").rglob("*.py"):
+        try:
+            tree = ast.parse(p.read_text(encoding="utf-8", errors="ignore"))
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not (isinstance(func, ast.Name) and func.id == "tr"):
+                continue
+            if node.args and isinstance(node.args[0], ast.Constant):
+                if isinstance(node.args[0].value, str):
+                    keys.add(node.args[0].value)
+    return keys
+
+
+def test_used_keys_exist_in_en():
+    """代码里用到的每个 tr key 都必须在 en_US 中，否则英文回退会露出中文/key。"""
+    en = json.loads((LOCALES / "en_US.json").read_text(encoding="utf-8"))
+    missing = sorted(_used_keys() - set(en))
+    assert not missing, f"used keys missing from en_US: {missing[:20]}"
+
+
+def test_no_new_auto_keys():
+    """冻结历史 auto.* 键；新代码必须用语义 key，旧键只能删不能增。"""
+    baseline_path = ROOT / "tests" / "unit" / "i18n_auto_baseline.json"
+    baseline = set(json.loads(baseline_path.read_text(encoding="utf-8")))
+    current = {k for k in _used_keys() if k.startswith("auto.")}
+    new_keys = sorted(current - baseline)
+    assert not new_keys, (
+        f"新增 {len(new_keys)} 个 auto.* 翻译键；请改用语义 key：{new_keys[:20]}"
+    )
 
 
 def _all_source() -> str:

@@ -141,11 +141,11 @@ def verify_zip(zip_path, commit: str = "HEAD", commit_time=None,
             locale_ok = False
         checks.append({
             "name": (
-                f"locale 英文 ≥ {expected_locale_keys}，中文为英文子集"
+                f"locale 英文 ≥ {expected_locale_keys}，中文覆盖为英文子集"
             ),
             "ok": locale_ok and len(locale_counts) == 2,
             "detail": json.dumps(
-                {**locale_counts, "zh_missing": len(en - zh)},
+                {**locale_counts, "zh_overrides": len(zh)},
                 ensure_ascii=False,
             ),
         })

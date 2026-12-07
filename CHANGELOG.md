@@ -7,6 +7,19 @@
 
 ---
 
+## [5.10.4] - 2026-12-04
+
+> R2 Beta 补丁：i18n 治理。
+
+### 修复
+- 补齐代码使用但 en_US 缺失的 73 个翻译键。
+- 新增 used-key 完整性测试，防止英文回退露出中文/key。
+- `auto.*` 基线冻结：新代码不得新增历史自动键。
+- `verify_release` 用 `zh_overrides` 替代误导性的 `zh_missing` 指标。
+
+### 测试
+- 全量 **1798 passed, 1 skipped**；unit **883 passed, 1 skipped**。
+
 ## [5.10.3] - 2026-12-04
 
 > R2 Beta 补丁：OAuth Token UI。
