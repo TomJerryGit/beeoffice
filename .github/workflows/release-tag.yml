@@ -98,10 +98,14 @@ jobs:
           $notes = "docs/release-notes-v$version.md"
           Copy-Item -LiteralPath $notes -Destination $out -Force
           Copy-Item -LiteralPath "sbom/cyclonedx-bom.json" -Destination $out -Force
-          $waiver = Get-ChildItem -Path "release-archive" -Recurse -Filter "validation-waiver-2026-12-01.md" |
-            Select-Object -First 1
-          if (-not $waiver) { throw "validation waiver not found" }
-          Copy-Item -LiteralPath $waiver.FullName -Destination $out -Force
+          $waiver = "docs/validation-waiver-2026-12-01.md"
+          if (-not (Test-Path -LiteralPath $waiver)) {
+            $found = Get-ChildItem -Path "release-archive" -Recurse -Filter "validation-waiver-2026-12-01.md" |
+              Select-Object -First 1
+            if ($found) { $waiver = $found.FullName }
+          }
+          if (-not (Test-Path -LiteralPath $waiver)) { throw "validation waiver not found" }
+          Copy-Item -LiteralPath $waiver -Destination $out -Force
 
           $files = Get-ChildItem -LiteralPath $out -File | Where-Object { $_.Name -ne "SHA256SUMS" -and $_.Name -ne "RELEASE-MANIFEST.txt" }
           $sums = foreach ($file in $files) {
