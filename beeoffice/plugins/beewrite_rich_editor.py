@@ -1226,10 +1226,26 @@ class RichTextEditor(QTextEdit):
         except Exception:
             pass
 
+    def _fit_table_columns(self, table):
+        """Give a new table sane equal column widths so it fits the editor."""
+        try:
+            columns = max(1, table.columns())
+            available = max(240, self.viewport().width() - 24)
+            width = max(40, available // columns)
+            fmt = table.format()
+            fmt.setColumnWidthConstraints(
+                [QTextLength(QTextLength.FixedLength, width) for _ in range(columns)]
+            )
+            table.setFormat(fmt)
+        except Exception:
+            pass
+
     def _insert_table_from_rows(self, rows):
         """从二维列表创建 QTextTable（表头加淡橙底纹）"""
         self._leave_paged_for_table()
-        c = self._cursor_at_end()
+        c = self.textCursor()
+        if c.hasSelection():
+            c.removeSelectedText()
         if not self._current_block_is_empty(c):
             c.insertBlock()
         n_rows = len(rows)
@@ -1258,6 +1274,7 @@ class RichTextEditor(QTextEdit):
                     cur.select(QTextCursor.BlockUnderCursor)
                     cur.mergeCharFormat(fmt)
                     cur.clearSelection()
+        self._fit_table_columns(table)
         self._focus_table(table)
 
     # ==================== 插入基础对象 ====================
@@ -1328,7 +1345,9 @@ class RichTextEditor(QTextEdit):
 
     def _insert_table(self, rows, cols, has_header=True):
         self._leave_paged_for_table()
-        c = self._cursor_at_end()
+        c = self.textCursor()
+        if c.hasSelection():
+            c.removeSelectedText()
         if not self._current_block_is_empty(c):
             c.insertBlock()
         tf = QTextTableFormat()
@@ -1351,13 +1370,16 @@ class RichTextEditor(QTextEdit):
                 fmt.setForeground(QColor(_DEFAULT_TEXT_COLOR))
                 cur.mergeCharFormat(fmt)
                 cur.clearSelection()
+        self._fit_table_columns(table)
         self._focus_table(table)
 
     def insert_dataframe_table(self, df, title=""):
         self._leave_paged_for_table()
         if df is None or df.empty:
             return
-        c = self._cursor_at_end()
+        c = self.textCursor()
+        if c.hasSelection():
+            c.removeSelectedText()
         if title:
             if not self._current_block_is_empty(c):
                 c.insertBlock()
@@ -1397,6 +1419,7 @@ class RichTextEditor(QTextEdit):
                     else str(val)
                 )
                 table.cellAt(ri + 1, ci).firstCursorPosition().insertText(text)
+        self._fit_table_columns(table)
         self._focus_table(table)
 
     # ==================== 表格右键菜单 ====================
