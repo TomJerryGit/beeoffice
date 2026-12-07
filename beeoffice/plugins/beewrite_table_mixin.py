@@ -959,8 +959,8 @@ class TableMixin:
                 if len(excel.sheet_names) > 1:
                     name, ok = QInputDialog.getItem(
                         self,
-                        tr("auto.beewrite_table_mixin.sheet_title", "选择工作表"),
-                        tr("auto.beewrite_table_mixin.sheet_label", "工作表："),
+                        tr("beewrite.table.sheet_title", "选择工作表"),
+                        tr("beewrite.table.sheet_label", "工作表："),
                         excel.sheet_names,
                         0,
                         False,
@@ -972,9 +972,9 @@ class TableMixin:
             if len(df) > 100:
                 answer = QMessageBox.question(
                     self,
-                    tr("auto.beewrite_table_mixin.truncate_title", "数据行过多"),
+                    tr("beewrite.table.truncate_title", "数据行过多"),
                     tr(
-                        "auto.beewrite_table_mixin.truncate_body",
+                        "beewrite.table.truncate_body",
                         "文件有 {rows} 行，编辑器一次最多插入 100 行。\n\n只插入前 100 行？",
                     ).format(rows=len(df)),
                     QMessageBox.Yes | QMessageBox.No,

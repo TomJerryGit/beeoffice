@@ -396,7 +396,7 @@ class UIMixin:
         page_start = add_page("开始")
         clip_group = add_group(page_start, "剪贴板")
         add_btn(clip_group, tr("auto.beesheet_ui_mixin.a1", "粘贴"), self._smart_paste, "Ctrl+V")
-        add_btn(clip_group, tr("auto.beesheet_ui_mixin.copy_table", "复制表格"), self._copy_selection_as_table, "复制为可编辑表格")
+        add_btn(clip_group, tr("beesheet.context.copy_table", "复制表格"), self._copy_selection_as_table, "复制为可编辑表格")
         add_btn(clip_group, tr("auto.beesheet_ui_mixin.a2", "查找替换"), self._show_find_replace, "Ctrl+F")
         add_btn(clip_group, tr("auto.beesheet_ui_mixin.a3", "自动求和"), self._auto_sum, "Alt+=")
 

@@ -1581,7 +1581,7 @@ class RichTextEditor(QTextEdit):
             menu.addAction(tr("auto.beewrite_rich_editor.b43820ae", "❌ 删除当前列")).triggered.connect(
                 lambda: self._delete_col(t)
             )
-            menu.addAction(tr("auto.beewrite_rich_editor.delete_table", "❌ 删除整个表格")).triggered.connect(
+            menu.addAction(tr("beewrite.table.delete", "❌ 删除整个表格")).triggered.connect(
                 lambda: self._delete_table(t)
             )
             menu.addSeparator()

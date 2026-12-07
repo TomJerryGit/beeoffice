@@ -1551,5 +1551,12 @@
   "msg.update_available_detail": "Current version: {current}\nLatest version: {latest}\n\nOpen the download page?",
   "msg.update_check_failed": "Update check failed",
   "msg.update_none": "You are up to date",
-  "msg.update_none_detail": "Current version: {version}"
+  "msg.update_none_detail": "Current version: {version}",
+  "beesheet.context.copy_table": "Copy as table",
+  "beesheet.data.copied_table": "Copied as a table (paste into Writer)",
+  "beewrite.table.delete": "Delete entire table",
+  "beewrite.table.sheet_label": "Worksheet:",
+  "beewrite.table.sheet_title": "Choose worksheet",
+  "beewrite.table.truncate_title": "Too many rows",
+  "beewrite.table.truncate_body": "The file has {rows} rows; at most 100 can be inserted. Insert the first 100 rows?"
 }

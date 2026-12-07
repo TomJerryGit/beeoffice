@@ -904,7 +904,7 @@ class DataMixin:
         mime.setHtml("<table border='1'>" + "".join(html_rows) + "</table>")
         QApplication.clipboard().setMimeData(mime)
         self._set_status(
-            tr("auto.beesheet_data_mixin.copied_table", "✅ 已复制为表格（可直接粘贴到蜜写）"), 2500
+            tr("beesheet.data.copied_table", "✅ 已复制为表格（可直接粘贴到蜜写）"), 2500
         )
 
     def _copy_selection_as_image(self):

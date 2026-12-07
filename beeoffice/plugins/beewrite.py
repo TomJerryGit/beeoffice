@@ -736,9 +736,7 @@ class BeeWriteEditor(
             self._refresh_paged_canvas()
             self._paged_canvas.set_editable(True)
             self.editor_stack.setCurrentWidget(self._paged_canvas)
-            self.set_global_status(
-                "分页画布：表格/图片单击会切回连续编辑", 4000
-            )
+            self._set_status("分页画布：表格/图片单击会切回连续编辑", 4000)
         else:
             self._paged_canvas.set_editable(False)
             self._paged_canvas.release_source_layout()
