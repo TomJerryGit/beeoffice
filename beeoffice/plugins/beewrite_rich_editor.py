@@ -987,6 +987,7 @@ class RichTextEditor(QTextEdit):
             for ci, cv in enumerate(cells):
                 if ci < cols:
                     table.cellAt(ri + 1, ci).firstCursorPosition().insertText(cv)
+        self._focus_table(table)
 
     def _insert_block(self):
         """插入一个空段落（显式重置字符格式）"""
@@ -1118,10 +1119,13 @@ class RichTextEditor(QTextEdit):
     def _leave_paged_for_table(self):
         """Tables are editable only in the continuous editor, not the paginated canvas."""
         try:
-            window = self.window()
-            leave = getattr(window, "_leave_paged_canvas", None)
-            if callable(leave):
-                leave()
+            parent = self.parentWidget()
+            while parent is not None:
+                leave = getattr(parent, "_leave_paged_canvas", None)
+                if callable(leave):
+                    leave()
+                    return
+                parent = parent.parentWidget()
         except Exception:
             pass
 
@@ -1201,6 +1205,15 @@ class RichTextEditor(QTextEdit):
             rows.append(row)
         return rows
 
+    def _focus_table(self, table):
+        """Put the text cursor in the first cell so typing edits immediately."""
+        try:
+            cursor = table.cellAt(0, 0).firstCursorPosition()
+            self.setTextCursor(cursor)
+            self.setFocus()
+        except Exception:
+            pass
+
     def _insert_table_from_rows(self, rows):
         """从二维列表创建 QTextTable（表头加淡橙底纹）"""
         self._leave_paged_for_table()
@@ -1233,6 +1246,7 @@ class RichTextEditor(QTextEdit):
                     cur.select(QTextCursor.BlockUnderCursor)
                     cur.mergeCharFormat(fmt)
                     cur.clearSelection()
+        self._focus_table(table)
 
     # ==================== 插入基础对象 ====================
     def insert_horizontal_line(self):
@@ -1325,6 +1339,7 @@ class RichTextEditor(QTextEdit):
                 fmt.setForeground(QColor(_DEFAULT_TEXT_COLOR))
                 cur.mergeCharFormat(fmt)
                 cur.clearSelection()
+        self._focus_table(table)
 
     def insert_dataframe_table(self, df, title=""):
         self._leave_paged_for_table()
@@ -1370,6 +1385,7 @@ class RichTextEditor(QTextEdit):
                     else str(val)
                 )
                 table.cellAt(ri + 1, ci).firstCursorPosition().insertText(text)
+        self._focus_table(table)
 
     # ==================== 表格右键菜单 ====================
     def contextMenuEvent(self, event):
@@ -1395,6 +1411,9 @@ class RichTextEditor(QTextEdit):
             )
             menu.addAction(tr("auto.beewrite_rich_editor.b43820ae", "❌ 删除当前列")).triggered.connect(
                 lambda: self._delete_col(t)
+            )
+            menu.addAction(tr("auto.beewrite_rich_editor.delete_table", "❌ 删除整个表格")).triggered.connect(
+                lambda: self._delete_table(t)
             )
             menu.addSeparator()
             menu.addAction(tr("auto.beewrite_rich_editor.09d684c7", "🔗 合并单元格")).triggered.connect(
@@ -1454,6 +1473,19 @@ class RichTextEditor(QTextEdit):
                 t.removeColumns(cell.column(), 1)
             finally:
                 cur.endEditBlock()
+
+    def _delete_table(self, t):
+        """Delete the whole table, leaving a normal paragraph."""
+        try:
+            cur = QTextCursor(self.document())
+            cur.beginEditBlock()
+            cur.setPosition(t.firstCursorPosition().position())
+            end = t.lastCursorPosition().position() + 1
+            cur.setPosition(end, QTextCursor.KeepAnchor)
+            cur.removeSelectedText()
+            cur.endEditBlock()
+        except Exception as e:
+            logging.error(f"删除表格失败: {e}")
 
     def _merge_cells(self, t):
         cursor = self.textCursor()

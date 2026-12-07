@@ -87,6 +87,21 @@ def test_table_column_boundary_is_detected(editor, qtbot):
     assert hit[1] == 0
 
 
+def test_delete_whole_table(editor):
+    editor.insert_dataframe_table(pd.DataFrame({"A": [1], "B": [2]}))
+    tables = [
+        frame for frame in editor.document().rootFrame().childFrames()
+        if isinstance(frame, QTextTable)
+    ]
+    assert tables
+    editor._delete_table(tables[0])
+    left = [
+        frame for frame in editor.document().rootFrame().childFrames()
+        if isinstance(frame, QTextTable)
+    ]
+    assert left == []
+
+
 def test_dataframe_table(editor):
     editor.insert_dataframe_table(pd.DataFrame({"A": [1, 2], "B": ["x", "y"]}))
     assert "| A | B |" in editor.to_markdown() or "A" in editor.toPlainText()
