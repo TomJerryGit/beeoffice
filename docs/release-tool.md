@@ -54,6 +54,34 @@ Gitea 的 HTTP/多部分上传由 `tools/gitea_release.py` 完成（PowerShell 5
 - 上传失败只能整文件重试；
 - 真正续传需要 S3/R2 multipart 或 tus。
 
+## S3/R2/MinIO 镜像
+
+在配置里加 `s3` 后，工具会先把资产分片上传到对象存储，生成
+`S3-LINKS.md`，再交给 Release provider。
+
+```json
+{
+  "provider": "github",
+  "repo": "owner/repo",
+  "s3": {
+    "endpoint": "http://127.0.0.1:9000",
+    "bucket": "beeoffice-release-test",
+    "region": "us-east-1",
+    "prefix": "releases/{tag}/",
+    "partSizeMB": 5,
+    "publicBaseUrl": "http://127.0.0.1:9000/beeoffice-release-test/releases/v5.10.4/",
+    "replaceReleaseAssets": false
+  }
+}
+```
+
+- 默认 **镜像模式**：S3 和 Release 都保留资产；
+- `replaceReleaseAssets: true`：S3 已上传的大文件不再传给 Release，
+  只上传 `S3-LINKS.md` 和其余小文件；
+- 状态文件在 `release-archive/.s3-state/<tag>/`，支持断点续传；
+- 需要 `pip install boto3` 和 S3 凭据：
+  `BEEOFFICE_S3_ACCESS_KEY` / `BEEOFFICE_S3_SECRET_KEY`。
+
 ## 配置
 
 ```json

@@ -304,6 +304,61 @@ $exclude = @()
 if ($cfg.exclude) { $exclude = @($cfg.exclude) }
 $files = Get-ChildItem -LiteralPath $AssetsDir -File | Where-Object { $exclude -notcontains $_.Name }
 
+# Optional S3/R2/MinIO mirror. Upload assets first, write S3-LINKS.md, then
+# let the release provider upload the same files plus the links file.
+if ($cfg.s3) {
+    $s3 = $cfg.s3
+    $endpoint = [string]$s3.endpoint
+    if (-not $endpoint) { $endpoint = [Environment]::GetEnvironmentVariable("BEEOFFICE_S3_ENDPOINT") }
+    $bucket = [string]$s3.bucket
+    $region = [string]$s3.region
+    if (-not $region) { $region = "us-east-1" }
+    $prefix = [string]$s3.prefix
+    if (-not $prefix) { $prefix = "releases/$Tag/" }
+    $prefix = $prefix.TrimStart("/")
+    if (-not $prefix.EndsWith("/")) { $prefix += "/" }
+    $publicBase = [string]$s3.publicBaseUrl
+    if (-not $publicBase) { $publicBase = "$($endpoint.TrimEnd('/'))/$bucket/$prefix" }
+    $partSize = 16
+    if ($s3.partSizeMB) { $partSize = [int]$s3.partSizeMB }
+    $python = "python"
+    if ($s3.python) { $python = [string]$s3.python }
+    if ([Environment]::GetEnvironmentVariable("BEEOFFICE_PYTHON")) {
+        $python = [Environment]::GetEnvironmentVariable("BEEOFFICE_PYTHON")
+    }
+    $s3Helper = Join-Path $Root "tools\s3_multipart.py"
+    if (-not $endpoint -or -not $bucket) { Fail "s3 config requires endpoint and bucket" }
+    if (-not (Test-Path -LiteralPath $s3Helper -PathType Leaf)) { Fail "s3 helper missing: $s3Helper" }
+    $stateDir = Join-Path $Root ("release-archive\.s3-state\{0}" -f $Tag)
+    New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+    $linkLines = @("# S3 mirror for $Tag", "")
+    $mirrored = @()
+    foreach ($file in $files) {
+        if ($file.Name -in @("upload-assets.ps1", "S3-LINKS.md")) { continue }
+        $key = $prefix + $file.Name
+        $state = Join-Path $stateDir ($file.Name + ".json")
+        Write-Info "s3 upload $($file.Name)"
+        & $python $s3Helper `
+            --endpoint $endpoint --region $region `
+            upload --file $file.FullName --bucket $bucket --key $key `
+            --state $state --part-size-mb $partSize
+        if ($LASTEXITCODE -ne 0) { Fail "s3 upload failed: $($file.Name)" }
+        $url = $publicBase.TrimEnd("/") + "/" + [Uri]::EscapeDataString($file.Name)
+        $linkLines += "- [$($file.Name)]($url)"
+        $mirrored += $file.Name
+    }
+    $linkPath = Join-Path $AssetsDir "S3-LINKS.md"
+    Set-Content -LiteralPath $linkPath -Value ($linkLines -join "`n") -Encoding UTF8
+    Write-Info "s3 mirror complete: $($mirrored.Count) file(s)"
+    if ($s3.replaceReleaseAssets) {
+        $files = Get-ChildItem -LiteralPath $AssetsDir -File |
+            Where-Object { $exclude -notcontains $_.Name -and $mirrored -notcontains $_.Name }
+    } else {
+        $files = Get-ChildItem -LiteralPath $AssetsDir -File |
+            Where-Object { $exclude -notcontains $_.Name }
+    }
+}
+
 $missing = 0
 foreach ($file in $files) {
     $asset = $existing[$file.Name]
