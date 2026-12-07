@@ -165,6 +165,22 @@ else {
     }
 }
 
+$providersPath = Join-Path $Root "tools\release_providers.ps1"
+if (-not (Test-Path -LiteralPath $providersPath -PathType Leaf)) {
+    Fail "provider module missing: $providersPath"
+}
+. $providersPath
+$cfg | Add-Member -NotePropertyName repo -NotePropertyValue $Repo -Force
+try {
+    $provider = New-ReleaseProvider $cfg
+} catch {
+    Fail $_.Exception.Message
+}
+Write-Info "provider: $($provider.Name) (resumable=$($provider.Resumable))"
+if ($provider.Name -eq "github" -and -not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    Fail "gh CLI not found"
+}
+
 $Head = (& git rev-parse HEAD).Trim()
 $TagCommit = (& git rev-list -n 1 $Tag 2>$null | Select-Object -First 1)
 if (-not $TagCommit) { Fail "tag not found locally: $Tag" }
@@ -252,21 +268,27 @@ if ($SkipRelease -or $OnlyAssets) {
     Write-Info "SkipRelease/OnlyAssets: release creation skipped"
 } else {
     if (-not (Test-Path -LiteralPath $Notes)) { Fail "release notes missing: $Notes" }
-    $release = Get-Release $Repo $Tag
+    $release = $provider.GetRelease($Tag)
     if (-not $release) {
         Write-Info "creating release $Tag"
-        $code = New-Release $Repo $Tag $Title $Notes $Prerelease $Draft
-        if ($code -ne 0) { Fail "gh release create failed" }
+        try {
+            $provider.CreateRelease($Tag, $Title, $Notes, $Prerelease, $Draft)
+        } catch {
+            Fail $_.Exception.Message
+        }
     } else {
-        Write-Info "release exists: $($release.url)"
+        Write-Info "release exists: $($release.Url)"
         if ($UpdateRelease) {
-            $code = Update-Release $Repo $Tag $Title $Notes $Prerelease
-            if ($code -ne 0) { Fail "gh release edit failed" }
+            try {
+                $provider.UpdateRelease($release, $Tag, $Title, $Notes, $Prerelease)
+            } catch {
+                Fail $_.Exception.Message
+            }
         }
     }
 }
 
-$release = Get-Release $Repo $Tag
+$release = $provider.GetRelease($Tag)
 if (-not $release) { Fail "release not found after create" }
 
 $existing = @{}
@@ -298,8 +320,24 @@ foreach ($file in $files) {
             continue
         }
         Write-Warn "asset changed, re-uploading: $($file.Name)"
+        try { $provider.DeleteAsset($release, $asset) } catch { Write-Warn "delete old asset failed: $($_.Exception.Message)" }
     }
-    if (-not (Upload-Asset $Repo $Tag $file.FullName)) {
+    $ok = $false
+    for ($i = 1; $i -le $UploadAttempts; $i++) {
+        Write-Info "upload $($file.Name) (attempt $i/$UploadAttempts)"
+        try {
+            $provider.UploadAsset($release, $file.FullName)
+            $ok = $true
+            break
+        } catch {
+            if ($i -lt $UploadAttempts) {
+                $delay = [Math]::Min(60, 10 * $i)
+                Write-Warn "upload failed; retry in $delay s"
+                Start-Sleep -Seconds $delay
+            }
+        }
+    }
+    if (-not $ok) {
         Write-Warn "upload failed: $($file.Name)"
         $missing++
     }
@@ -307,7 +345,7 @@ foreach ($file in $files) {
 
 if ($missing -gt 0) { Fail "$missing asset(s) failed to upload; rerun to resume" }
 
-$final = Get-Release $Repo $Tag
+$final = $provider.GetRelease($Tag)
 $present = @{}
 foreach ($asset in @($final.assets)) { if ($asset.name) { $present[[string]$asset.name] = $true } }
 $absent = @($files | Where-Object { -not $present.ContainsKey($_.Name) } | ForEach-Object { $_.Name })

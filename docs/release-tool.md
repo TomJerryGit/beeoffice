@@ -15,6 +15,45 @@
   - 全部完成后再次查询 Release，确认资产齐全。
 - 支持 `-DryRun`、`-SkipPush`、`-SkipRelease`、`-OnlyAssets`、`-UpdateRelease`、`-AllowDirty`。
 
+## Provider
+
+### GitHub
+
+```json
+{
+  "provider": "github",
+  "repo": "owner/repo"
+}
+```
+
+依赖 `gh auth status` 或 `GH_TOKEN`。
+
+### Gitea
+
+```json
+{
+  "provider": "gitea",
+  "apiUrl": "https://gitea.example.com/api/v1",
+  "repo": "owner/repo",
+  "tokenEnv": "BEEOFFICE_GITEA_TOKEN"
+}
+```
+
+```powershell
+$env:BEEOFFICE_GITEA_TOKEN = "your-token"
+```
+
+Gitea 的 HTTP/多部分上传由 `tools/gitea_release.py` 完成（PowerShell 5.1
+没有 `-Form`）；`BEEOFFICE_PYTHON` 可指定 Python 解释器，默认 `python`。
+
+### 能力
+
+当前两个 provider 都是 **whole-file upload**：
+
+- GitHub / Gitea 的 release API 不支持按字节断点续传；
+- 上传失败只能整文件重试；
+- 真正续传需要 S3/R2 multipart 或 tus。
+
 ## 配置
 
 ```json

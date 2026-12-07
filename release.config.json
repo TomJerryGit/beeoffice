@@ -1,4 +1,5 @@
 {
+  "provider": "github",
   "repo": "TomJerryGit/beeoffice",
   "remote": "origin",
   "branch": "release/5.10",
