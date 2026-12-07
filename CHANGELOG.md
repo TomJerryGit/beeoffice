@@ -7,6 +7,19 @@
 
 ---
 
+## [5.10.5] - 2026-12-07
+
+> R2 发布工程补丁：tag 触发 CI、多 provider 发布、S3 分片续传。
+
+### 工程
+- 新增 `.github/workflows/release-tag.yml`：push `v*` tag 自动构建/检查/发布。
+- 发布工具支持 GitHub/Gitea provider。
+- 新增 S3/R2/MinIO multipart 续传工具与 moto/Stubber 测试。
+- 无应用运行时功能变更。
+
+### 测试
+- 5.10.4 全量基线 **1798 passed, 1 skipped**；新增 S3 测试 **2 passed**。
+
 ## [5.10.4] - 2026-12-04
 
 > R2 Beta 补丁：i18n 治理。
