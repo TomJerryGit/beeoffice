@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 from PySide6.QtCore import QMimeData, QPoint, Qt
 from PySide6.QtGui import QImage, QTextCursor, QTextTable
+from PySide6.QtTest import QTest
 
 from beeoffice.plugins.beewrite_rich_editor import RichTextEditor
 
@@ -85,6 +86,45 @@ def test_table_column_boundary_is_detected(editor, qtbot):
     hit = editor._table_col_boundary(point)
     assert hit is not None
     assert hit[1] == 0
+
+
+def test_table_cell_can_be_clicked_and_edited(editor, qtbot):
+    """A real QTextTable cell must accept a click and typed text."""
+    editor.resize(900, 600)
+    editor.show()
+    qtbot.waitExposed(editor)
+    editor.insert_dataframe_table(pd.DataFrame({"A": [1], "B": [2]}))
+    tables = [
+        frame for frame in editor.document().rootFrame().childFrames()
+        if isinstance(frame, QTextTable)
+    ]
+    table = tables[0]
+    cell = table.cellAt(1, 0)
+    point = editor.cursorRect(cell.firstCursorPosition()).center()
+    QTest.mouseClick(editor.viewport(), Qt.LeftButton, pos=point)
+    QTest.keyClicks(editor, "7")
+    assert "7" in cell.firstCursorPosition().block().text()
+
+
+def test_table_column_drag_sets_width_constraints(editor, qtbot):
+    editor.resize(900, 600)
+    editor.show()
+    qtbot.waitExposed(editor)
+    editor.insert_dataframe_table(pd.DataFrame({"A": [1], "B": [2]}))
+    tables = [
+        frame for frame in editor.document().rootFrame().childFrames()
+        if isinstance(frame, QTextTable)
+    ]
+    table = tables[0]
+    boundary = editor.cursorRect(table.cellAt(0, 1).firstCursorPosition()).left()
+    point = QPoint(boundary, editor.cursorRect(
+        table.cellAt(0, 0).firstCursorPosition()
+    ).center().y())
+    QTest.mousePress(editor.viewport(), Qt.LeftButton, pos=point)
+    QTest.mouseMove(editor.viewport(), point + QPoint(40, 0))
+    QTest.mouseRelease(editor.viewport(), Qt.LeftButton, pos=point + QPoint(40, 0))
+    constraints = table.format().columnWidthConstraints()
+    assert len(constraints) == table.columns()
 
 
 def test_delete_whole_table(editor):
