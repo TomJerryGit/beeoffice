@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 from PySide6.QtCore import QMimeData, QPoint, Qt
-from PySide6.QtGui import QTextCursor
+from PySide6.QtGui import QImage, QTextCursor, QTextTable
 
 from beeoffice.plugins.beewrite_rich_editor import RichTextEditor
 
@@ -44,6 +44,25 @@ def test_tsv_paste_and_helpers(editor):
     assert editor._split_md_row("| A | B |") == ["A", "B"]
     editor.insertFromMimeData(mime)
     assert editor.to_markdown()
+
+
+def test_excel_style_image_plus_tsv_pastes_as_editable_table(editor):
+    """Excel 同时给图片和 TSV 时必须保留可编辑表格，而不是压成图片。"""
+    img = QImage(8, 8, QImage.Format_RGB32)
+    img.fill(Qt.red)
+    mime = QMimeData()
+    mime.setImageData(img)
+    mime.setText("A\tB\n1\t2")
+    editor.insertFromMimeData(mime)
+    tables = [
+        frame for frame in editor.document().rootFrame().childFrames()
+        if isinstance(frame, QTextTable)
+    ]
+    assert len(tables) == 1
+    table = tables[0]
+    assert table.rows() == 2
+    assert table.columns() == 2
+    assert "A" in editor.toPlainText()
 
 
 def test_dataframe_table(editor):

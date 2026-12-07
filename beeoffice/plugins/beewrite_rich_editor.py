@@ -1106,7 +1106,26 @@ class RichTextEditor(QTextEdit):
 
     # ==================== 粘贴处理 ====================
     def insertFromMimeData(self, source):
-        """粘贴数据：图片 / 表格数据 / 普通文本"""
+        """粘贴数据：表格 / 图片 / 普通文本
+
+        顺序很重要：Excel 复制时会同时提供 HTML、TSV 和位图。
+        旧实现先处理 hasImage()，把整个表压成图片，粘贴后无法编辑/调列宽。
+        这里优先识别 TSV / HTML 表格，只有纯图片才走图片分支。
+        """
+        if source.hasText():
+            text = source.text()
+            if self._looks_like_tsv_table(text):
+                rows = self._parse_tsv(text)
+                if rows and len(rows) >= 2:
+                    self._insert_table_from_rows(rows)
+                    return
+
+        if source.hasHtml():
+            html = source.html()
+            if "<table" in html.lower():
+                super().insertFromMimeData(source)
+                return
+
         if source.hasImage():
             img = source.imageData()
             if img:
@@ -1119,14 +1138,6 @@ class RichTextEditor(QTextEdit):
                     return
                 except Exception as e:
                     logging.error(f"粘贴图片失败: {e}")
-
-        if source.hasText():
-            text = source.text()
-            if self._looks_like_tsv_table(text):
-                rows = self._parse_tsv(text)
-                if rows and len(rows) >= 2:
-                    self._insert_table_from_rows(rows)
-                    return
 
         super().insertFromMimeData(source)
 
