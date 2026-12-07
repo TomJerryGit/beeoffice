@@ -497,6 +497,7 @@ class BeeWriteEditor(
         ctx = self._ribbon.add_context_tab("表格工具")
         ctx_group = self._ribbon.add_group(ctx, "📋 表格")
         ctx_group.add_small_button("表格样式", "表格样式", self._show_table_style_dialog, icon_name="fill")
+        ctx_group.add_small_button("删除表格", "删除表格", self._delete_current_table, icon_name="table")
         for label, target, icon_name in (
             ("📋\n表格", "表格", "table"),
             ("🔗\n合并", "合并", "table"),
@@ -735,6 +736,9 @@ class BeeWriteEditor(
             self._refresh_paged_canvas()
             self._paged_canvas.set_editable(True)
             self.editor_stack.setCurrentWidget(self._paged_canvas)
+            self.set_global_status(
+                "分页画布：表格/图片单击会切回连续编辑", 4000
+            )
         else:
             self._paged_canvas.set_editable(False)
             self._paged_canvas.release_source_layout()

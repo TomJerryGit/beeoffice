@@ -191,6 +191,19 @@ class TableMixin:
     # ==================================================================
     # 行 / 列操作
     # ==================================================================
+    def _delete_current_table(self):
+        """Delete the table under the current cursor (button entry point)."""
+        try:
+            cursor = self.rich_editor.textCursor()
+            table = cursor.currentTable()
+            if table is None:
+                self._set_status("请先把光标放进表格", 2500)
+                return
+            self.rich_editor._delete_table(table)
+            self._set_status("已删除表格", 2000)
+        except Exception as e:
+            QMessageBox.warning(self, "删除失败", str(e))
+
     def _table_insert_row(self, table, pos):
         """在光标所在行的上方（pos<0）/ 下方（pos>0）插入行"""
         cursor = self.rich_editor.textCursor()
