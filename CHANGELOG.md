@@ -45,6 +45,10 @@
 - 修复 `tests/conftest.py` 的 QtWebEngine 退出兜底：`TerminateProcess` 是异步的，
   成功返回后不能再调用 `os._exit`（否则可能二次析构并触发 0xC0000005）；改为阻塞等待
   系统终止进程，仅在其失败时退回 `os._exit`。本轮全量测试稳定以 0 退出。
+- 修复 `tools/build_cli.py` 作为独立脚本执行时的导入路径：启动时把仓库根加入
+  `sys.path`，使 tag 触发的 CI 可以直接构建独立 `beecmd.exe`（此前 CI 报
+  `ModuleNotFoundError: No module named 'beeoffice'`）；PyInstaller 仍显式使用
+  `--paths ROOT`。
 
 ### 文档
 - `main`（v5.2.3）冻结为 legacy 审计线，归档 tag `legacy/main-5.2.3-audit`；

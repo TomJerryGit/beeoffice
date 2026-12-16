@@ -31,6 +31,10 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# 直接执行 `python tools/build_cli.py` 时 sys.path[0] 是 tools/，不含仓库根；
+# 延迟导入 beeoffice 的前置条件在这里补齐（与 `--paths ROOT` 保持一致）。
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 ENTRY = ROOT / "tools" / "beecmd_entry.py"
 DIST = ROOT / "_ptmp" / "dist_cli"
 WORK = ROOT / "_ptmp" / "build_cli"

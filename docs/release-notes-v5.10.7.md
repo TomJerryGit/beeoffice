@@ -39,6 +39,9 @@ PDF 工具、表格、批处理、`.beshow` 与 AI 路径不依赖 Qt。
   含 PyMuPDF（AGPL，仅测试依赖）的 ZIP。
 - README 版本徽章 **5.4.2 → 5.10.7**；修正“运行时依赖 PyMuPDF/AGPL”的过期说明，
   明确运行时 PDF 为 pypdf + pypdfium2 + reportlab。
+- 修复 `tools/build_cli.py` 作为独立脚本执行时的导入路径：启动时把仓库根加入
+  `sys.path`，使 tag 触发的 CI 可以直接构建独立 `beecmd.exe`；PyInstaller 仍显式使用
+  `--paths ROOT`。
 
 ### 3. 文档与定位
 
