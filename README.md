@@ -7,7 +7,13 @@
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
 [![PySide6](https://img.shields.io/badge/PySide6-6.5+-green.svg)](https://doc.qt.io/qtforpython/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.4.2-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-5.8.59-orange.svg)](CHANGELOG.md)
+
+> 🧊 **本 `main` 分支（v5.8.58 之后的 5.8.59 线，tip `b57d676`）已于 2026-12-16 归档为 legacy 线，
+> 不再开发或发布。**
+> 当前唯一发布线是 [`release/5.10`](../../tree/release/5.10)（v5.10.7-beta，Unsigned Beta）。
+> 主体历史保留在 `main`；早期 v5.2.3 审计线另存为 tag `legacy/main-5.2.3-audit`。
+> 请以发布线的 README、发布说明与已知限制为准。
 
 ---
 
@@ -175,4 +181,3 @@ python -m beeoffice.main
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 > 当前 `v5.2.0` 的发布**只包含源码**，未附带二进制，因此尚未触发 AGPL 的分发义务。
-
