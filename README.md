@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010-0078D4.svg)](docs/known-limitations.md)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.10.7-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-5.10.8-orange.svg)](CHANGELOG.md)
 [![Status](https://img.shields.io/badge/Status-Unsigned%20Beta-red.svg)](docs/validation-waiver-2026-12-01.md)
 
 ---
@@ -18,7 +18,7 @@
 
 - **为谁做**：个人知识工作者、开发者、教师，以及希望文档默认不出本机的小团队。
 - **不做什么**：不做 Office 全量功能对标、企业协同、VBA/COM 生态，也不承诺“全格式兼容”。
-- **当前发布**：`release/5.10` 是唯一发布线；当前版本 v5.10.7-beta，Unsigned Beta。
+- **当前发布**：`release/5.10` 是唯一发布线；当前版本 v5.10.8-beta，Unsigned Beta。
   远端 `main`（5.8.59）已归档为 legacy 线；v5.2.3 审计线另存为 tag
   `legacy/main-5.2.3-audit`，均不再发布，参见 [docs/TAGS.md](docs/TAGS.md)。
 - **验证环境**：Windows 10 + Python 3.11；Windows 11 未验证。macOS/Linux 未验证，不承诺支持。
@@ -221,10 +221,10 @@ python tools/sync_version.py
 
 - 测试通过时进程必须以 **0** 退出；退出码非 0 或测试摘要缺失即视为失败。
 - 2026-12-16 基线（Windows 10 / Python 3.11.9 / PySide6 6.12.0）：
-  `1924 passed, 3 skipped`，pytest 退出码 0，全仓行覆盖率 68.46%。以 CI 最近一次结果为准。
+  `1924 passed, 3 skipped`，pytest 退出码 0，全仓行覆盖率 68.50%。以 CI 最近一次结果为准。
 - 当前只对 Windows runner 做正式门禁；测试进程退出时的 QtWebEngine 析构由
   `tests/conftest.py` 以 `pytest` 的退出状态结束进程，不改变通过/失败结论。
-- 核心逻辑模块要求 100% 行覆盖；全仓行覆盖率下限为 65%（2026-12-16 基线 68.46%），低于下限即失败。
+- 核心逻辑模块要求 100% 行覆盖；全仓行覆盖率下限为 65%（2026-12-16 基线 68.50%），低于下限即失败。
 
 ---
 

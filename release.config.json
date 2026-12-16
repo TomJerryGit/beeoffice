@@ -3,7 +3,7 @@
   "repo": "TomJerryGit/beeoffice",
   "remote": "origin",
   "branch": "release/5.10",
-  "tag": "v5.10.7-beta",
+  "tag": "v5.10.8-beta",
   "title": "BeeOffice {version} Beta (Unsigned)",
   "notes": "docs/release-notes-v{version}.md",
   "assetsDir": "release-archive/{tag}",

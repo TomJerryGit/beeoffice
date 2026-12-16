@@ -11,7 +11,7 @@
 |---|---|---|---|
 | 归档 main | `main` | 5.8.59 | **legacy，2026-12-16 起归档**；归档提交 `28d427c`；保留全部历史，不再开发或发布 |
 | v5.2.3 审计线（独立历史） | tag `legacy/main-5.2.3-audit`；本地分支 `legacy/main-5.2.3-line` | 5.2.3 | 2026-12-16 归档；最终提交 `856eb71`；与 `release/5.10` 无共同祖先，不参与发布 |
-| 唯一发布线 | `release/5.10` | 5.10.7 | **当前发布基线**；`v5.10.7-beta` 指向 2026-12-16 的 Unsigned Beta |
+| 唯一发布线 | `release/5.10` | 5.10.8 | **当前发布基线**；`v5.10.8-beta` 指向 2026-12-16 的 Unsigned Beta |
 | 历史候选线 | `work/s4-2026-11-05` | 5.8.59 | 仅保留参考；其代码史已进入 `release/5.10` |
 
 ### 关键事实
@@ -28,7 +28,7 @@
 
 ## 2. Tag 与 ref 的存量
 
-- 截至 2026-12-16：**本地 60 个 tag / 12 条分支；远端 58 个 tag / 10 条分支**。
+- 截至 2026-12-16：**本地 61 个 tag / 12 条分支；远端 59 个 tag / 10 条分支**。
   仅本地 tag：`v5.8.14-beta-baseline`、`v5.8.5`；仅本地分支：
   `backup/local-520-2026-11-02`、`legacy/main-5.2.3-line`。
 - `v5.8.35` 指向 `work/s4-2026-11-05`，不是当前发布线；
@@ -54,7 +54,7 @@ main                         # 5.8.59 legacy 归档（只读，2026-12-16）
 legacy/main-5.2.3-audit      # v5.2.3 审计线 tag（只读）
 legacy/main-5.2.3-line       # 仅本地浏览分支
 release/5.10                 # 唯一发布线
-v5.10.7-beta                 # 当前 Unsigned Beta；不得标 stable/GA
+v5.10.8-beta                 # 当前 Unsigned Beta；不得标 stable/GA
 work/*                       # 仅实验，不产生发布 tag
 ```
 
@@ -69,8 +69,8 @@ work/*                       # 仅实验，不产生发布 tag
 git merge-base legacy/main-5.2.3-audit release/5.10   # 应为空（独立历史）
 git merge-base main release/5.10                       # 应存在；归档前 main 是发布线祖先
 git show main:beeoffice/__version__.py                 # 5.8.59（已归档）
-git show release/5.10:beeoffice/__version__.py          # 5.10.7
-git tag --points-at release/5.10                       # v5.10.7-beta
+git show release/5.10:beeoffice/__version__.py          # 5.10.8
+git tag --points-at release/5.10                       # v5.10.8-beta
 git show legacy/main-5.2.3-audit --stat                # v5.2.3 审计线最终提交
 ```
 

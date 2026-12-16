@@ -3,7 +3,7 @@
 > 本文件是发布门禁的一部分。每条限制必须能回答：现象、影响、当前规避方式、
 > 计划/状态。README、Release Notes 与本文冲突时，以本文、验证豁免和自动化测试为准。
 >
-> 基线：`release/5.10`，5.10.7-beta，Unsigned Beta。远端 `main`（5.8.59）已归档为
+> 基线：`release/5.10`，5.10.8-beta，Unsigned Beta。远端 `main`（5.8.59）已归档为
 > legacy 线；v5.2.3 审计线另存为 tag `legacy/main-5.2.3-audit`。
 
 ---
@@ -75,7 +75,7 @@
 | PDF 工具走 pypdf 栈，不承诺与 Acrobat/WPS 的复杂 PDF 兼容 | 复杂页面/表单/权限可能失败或退化 | 保留源文件；查看返回码与报告 | 持续 |
 | AI 任务与 `clean` 的 AI 模式需要可用的 OpenAI 兼容端点 | 没有 Key/模型时失败 | 用 `--api-base`/`--model` 或应用 AI 设置；失败不写结果、不伪装 AI 输出 | 设计如此 |
 | 独立 exe 未在**无 Python 的干净机器**上做外部验收，且未签名 | SmartScreen 告警；未知环境兼容性 | 按 Unsigned Beta 发布，核对 ZIP SHA-256，先小范围试用 | 待验证资源 |
-| CLI 版本 0.5.0 与应用版本 5.10.7 独立编号 | 资产名（`BeeOffice-beecmd-v0.5.0-windows.zip`）与 GUI 版本不同 | `beecmd --version` 查看 CLI 版本；Release Notes 说明两者关系 | 设计如此 |
+| CLI 版本 0.5.0 与应用版本 5.10.8 独立编号 | 资产名（`BeeOffice-beecmd-v0.5.0-windows.zip`）与 GUI 版本不同 | `beecmd --version` 查看 CLI 版本；Release Notes 说明两者关系 | 设计如此 |
 
 ## 8. 验证缺口（当前未完成）
 
