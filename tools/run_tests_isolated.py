@@ -110,6 +110,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("targets", nargs="*", default=["tests"])
     ap.add_argument("--quiet", action="store_true", help="只打印有问题的文件")
+    ap.add_argument(
+        "--allow-crash",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="已知会原生崩溃的测试文件（可重复）。只允许这些文件崩溃；"
+             "其它文件崩溃仍返回非零退出码。",
+    )
     args = ap.parse_args()
 
     files = discover(args.targets or ["tests"])
@@ -117,6 +125,10 @@ def main():
         print("no test files found")
         return 2
 
+    allowed_crashes = {
+        item.replace("\\", "/").lstrip("./")
+        for item in args.allow_crash
+    }
     totals = {k: 0 for k in COUNTS}
     bad, crashed_files, elapsed_total = [], [], 0.0
 
@@ -146,6 +158,16 @@ def main():
             print(f"  {i:>3}/{len(files)} {tag:<12} {rel:<58} "
                   f"{summary or '':<34} {elapsed:5.1f}s")
 
+    unexpected_crashes = [
+        rel for rel in crashed_files if rel not in allowed_crashes
+    ]
+    unexpected_bad = [
+        item for item in bad if item[0] not in allowed_crashes
+    ]
+    allowed_seen = [
+        rel for rel in crashed_files if rel in allowed_crashes
+    ]
+
     print("\n" + "=" * 78)
     print(f"files                : {len(files)}")
     if totals["xfailed"] or totals["xpassed"]:
@@ -157,15 +179,26 @@ def main():
     print(f"wall time (sum)      : {elapsed_total:.1f}s")
     print(f"files with exit-crash: {len(crashed_files)}")
     for rel in crashed_files:
-        print(f"    CRASH  {rel}")
+        mark = "ALLOWED" if rel in allowed_crashes else "UNEXPECTED"
+        print(f"    CRASH  [{mark}] {rel}")
+    if allowed_seen:
+        print(f"allowed crashes      : {len(allowed_seen)}")
     print("=" * 78)
 
     if bad:
-        print("\n需要处理的文件：")
+        print("\n需要处理的文件（--allow-crash 明确列出的已知崩溃不计入退出码）：")
         for rel, summary, log_file in bad:
             print(f"  - {rel}\n      {summary}\n      日志: {log_file}")
 
-    return 1 if totals["failed"] or totals["error"] else 0
+    if unexpected_crashes:
+        print("\n[FAIL] 出现未允许的原生崩溃（会作为失败返回）：")
+        for rel in unexpected_crashes:
+            print(f"  - {rel}")
+
+    # 断言失败/错误、超时、无 summary、未允许的原生崩溃都算失败。
+    # 只有 --allow-crash 明确列出的已知崩溃才放行。
+    return 1 if (totals["failed"] or totals["error"] or unexpected_bad
+                 or unexpected_crashes) else 0
 
 
 if __name__ == "__main__":

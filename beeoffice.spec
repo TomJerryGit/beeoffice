@@ -89,6 +89,8 @@ hiddenimports = [
     # 云存储 SDK（延迟导入，静态分析可能漏掉）
     "webdav3.client",
     "requests",
+    # 敏感字段 DPAPI 存储（settings 里延迟导入，打包时需显式声明）
+    "beeoffice.secret_store",
     # matplotlib Agg 后端（蜜写公式渲染、蜜算图表）
     "matplotlib.backends.backend_agg",
     # 大 xlsx 快速读值引擎（beesheet_workbook 延迟导入；PyInstaller 静态分析漏掉）

@@ -54,6 +54,7 @@ import re
 import logging
 
 from beeoffice.plugins.beeshow_html import render_slide_html
+from beeoffice.plugins.html_sanitize import sanitize_html
 
 from PySide6.QtWidgets import (
     QListWidgetItem, QInputDialog, QColorDialog,
@@ -267,6 +268,9 @@ class SlideMixin:
             md_text,
             extensions=['fenced_code', 'tables', 'md_in_html'],
         )
+        # DOC-01：Markdown 的原始 HTML 直通；在注入预览/导出之前做白名单净化。
+        # 放在样式/图片/morph 补丁之前：这些补丁由应用生成，属性可信。
+        html = sanitize_html(html)
 
         # 任务 2.2：应用样式覆盖
         if styles_map:
@@ -302,7 +306,9 @@ class SlideMixin:
         except AttributeError:
             pass
 
-        return html
+        # 样式/图片补丁是应用生成的，但仍再净化一次，防止用户通过
+        # beeoffice-style / beeoffice-image 注释把属性注入回 HTML。
+        return sanitize_html(html)
 
     # ==================== 缩略图 ====================
     def _update_thumbnails(self):

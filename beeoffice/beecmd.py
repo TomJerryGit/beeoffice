@@ -1328,6 +1328,38 @@ def cmd_pdf_images(src: str, outdir: str, pages: Optional[str] = None) -> int:
     return EXIT_OK
 
 
+def _redact_for_audit(value):
+    """
+    审计流水脱敏：绝不把 API Key/密码/token 原值写进 `--audit` 文件。
+
+    审计流水经常被 CI 归档为构建产物，原实现直接把整个 job 写进去，
+    导致 `{"op":"ai", "api_key":"sk-..."}` 明文外泄。
+    """
+    sensitive = {
+        "api_key", "apikey", "password", "passwd", "token",
+        "access_token", "refresh_token", "secret", "client_secret",
+        "private_key",
+    }
+    if isinstance(value, dict):
+        result = {}
+        for key, item in value.items():
+            key_l = str(key).lower()
+            is_secret = (
+                key_l in sensitive
+                or key_l.endswith("_password")
+                or key_l.endswith("_secret")
+                or key_l.endswith("_api_key")
+            )
+            if is_secret:
+                result[key] = "***" if item not in ("", None) else item
+            else:
+                result[key] = _redact_for_audit(item)
+        return result
+    if isinstance(value, list):
+        return [_redact_for_audit(item) for item in value]
+    return value
+
+
 def cmd_batch(jobs_file: str, audit: Optional[str] = None) -> int:
     """
     批量执行任务（JSON 清单）。每条任务：
@@ -1396,7 +1428,7 @@ def cmd_batch(jobs_file: str, audit: Optional[str] = None) -> int:
             "ts": started,
             "index": index,
             "op": op,
-            "job": job,
+            "job": _redact_for_audit(job),
             "ok": ok,
             "exit_code": code,
         })

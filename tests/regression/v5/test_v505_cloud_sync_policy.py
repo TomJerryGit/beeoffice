@@ -278,8 +278,8 @@ def test_sync_now_uses_policy_module():
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
     }
 
-    assert "upload_tree" in called_names, "云同步没有走 §4.5 的过滤/计数实现"
-    assert "describe_result" in called_names, "没有使用如实计数文案"
+    assert "sync_folder" in called_names, "云同步没有走 §4.5 的过滤/计数实现"
+    assert "describe_sync" in called_names, "没有使用如实计数文案"
     assert "upload" not in called_attrs, (
-        "app 仍在直接调用 storage.upload —— 应交给 upload_tree 统一过滤"
+        "app 仍在直接调用 storage.upload —— 应交给 sync_folder 统一过滤"
     )

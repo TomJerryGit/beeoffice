@@ -467,8 +467,7 @@ def test_show_ai_settings_returns_false_on_cancel(monkeypatch, settings):
 
 def test_settings_json_keeps_ai_fields_secret_encoded(settings):
     """
-    Key 在设置文件里是 base64（不是明文），与既有做法一致。
-    （注意：base64 **不是加密**，只是避免肉眼直读。）
+    Key 在设置文件里不是明文（Windows 为 DPAPI，其它平台为 `b64:` 回退）。
     """
     settings.ai_api_key = "sk-plain-secret"
     settings.save()

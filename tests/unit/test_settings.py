@@ -51,7 +51,7 @@ class TestSensitiveEncoding:
     """敏感信息编码"""
 
     def test_password_encoded(self, temp_settings):
-        """密码应 Base64 编码存储"""
+        """密码不应以明文存储（DPAPI / b64 回退）"""
         from beeoffice.settings import AppSettings
         s = AppSettings()
         s.webdav_pass = "my_secret_password"
@@ -59,7 +59,6 @@ class TestSensitiveEncoding:
 
         with open(s.path, 'r', encoding='utf-8') as f:
             data = json.load(f)
-        # 存储的应该是 Base64 编码
         stored = data["webdav_pass"]
         assert stored != "my_secret_password"
         assert stored  # 非空

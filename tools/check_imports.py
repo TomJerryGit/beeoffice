@@ -30,6 +30,7 @@ MODULES_TO_CHECK = [
     # 核心
     "beeoffice.__version__",
     "beeoffice.settings",
+    "beeoffice.secret_store",
     "beeoffice.theme",
     "beeoffice.i18n",
     "beeoffice.utils",
@@ -115,6 +116,7 @@ MODULES_TO_CHECK = [
     "beeoffice.cloud_sync.webdav",
     "beeoffice.cloud_sync.onedrive",
     "beeoffice.cloud_sync.googledrive",
+    "beeoffice.plugins.html_sanitize",
 ]
 
 

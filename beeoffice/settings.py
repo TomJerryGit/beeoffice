@@ -17,7 +17,6 @@ v5.1.0 新增：
   - 任务 1.3：图库 API 配置（unsplash_api_key / pexels_api_key）
 """
 import json
-import base64
 import logging
 from pathlib import Path
 
@@ -91,23 +90,33 @@ class AppSettings:
 
     # ---------- 编码/解码 ----------
     def _encode(self, s):
-        """Base64 编码敏感信息"""
+        """
+        加密敏感信息。
+
+        SEC-01：原来只做 Base64——编码不是加密，打开配置文件就能还原。
+        现在 Windows 上走 DPAPI（密钥由系统按当前用户保管），其它平台回退
+        Base64 但带 `b64:` 前缀明确标注。
+        """
         if not s:
             return s
         try:
-            return base64.b64encode(s.encode("utf-8")).decode("utf-8")
-        except Exception as e:
-            logging.error(f"编码失败: {e}")
+            from beeoffice.secret_store import protect
+
+            return protect(s)
+        except Exception as e:  # noqa: BLE001
+            logging.error(f"敏感字段加密失败: {e}")
             return s
 
     def _decode(self, s):
-        """Base64 解码敏感信息"""
+        """解密敏感信息（兼容历史 Base64 与 `b64:`/`dpapi:` 前缀）。"""
         if not s:
             return s
         try:
-            return base64.b64decode(s.encode("utf-8")).decode("utf-8")
-        except Exception:
-            # 兼容未编码的旧数据
+            from beeoffice.secret_store import unprotect
+
+            return unprotect(s)
+        except Exception as e:  # noqa: BLE001
+            logging.error(f"敏感字段解密失败: {e}")
             return s
 
     # ---------- 加载 ----------
@@ -298,7 +307,7 @@ class AppSettings:
             self._notify_save_error(f"设置保存失败，原有设置未被改动：{e}")
             return False
 
-        ok = atomic_write_json(self.path, payload)
+        ok = atomic_write_json(self.path, payload, mode=0o600)
         if not ok:
             self._notify_save_error(
                 f"设置保存失败，原有设置未被改动：{self.path}"

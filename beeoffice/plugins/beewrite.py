@@ -54,6 +54,7 @@ from PySide6.QtGui import QFont, QShortcut, QKeySequence
 from beeoffice.plugins.find_replace import FindReplaceBar
 from beeoffice.plugins.data_binding import DataSourceManager, BindingEngine
 from beeoffice.plugins.variable_panel import VariablePanel
+from beeoffice.plugins.html_sanitize import sanitize_html
 
 # ==================== 底层组件 ====================
 from beeoffice.plugins.beewrite_utils import (
@@ -184,6 +185,9 @@ class BeeWriteEditor(
         self.preview.setStyleSheet(
             "QTextEdit{background:#FFF;border:none;padding:12px}"
         )
+        # 当前 main 的预览是 QTextEdit（不执行 JS）；这里保留一个
+        # WebEngine 分支的硬关闭，避免未来换实现时又打开脚本执行面。
+        self._harden_preview()
 
         # ---------- 变量面板（默认隐藏） ----------
         self.variable_panel = VariablePanel()
@@ -596,6 +600,31 @@ class BeeWriteEditor(
         return None
 
     # ==================== 预览 / 变量刷新 ====================
+    def _harden_preview(self):
+        """
+        预览渲染安全开关。
+
+        当前 `self.preview` 是 `QTextEdit`，不会执行 JavaScript；本方法在
+        它是 WebEngine 视图时关闭 JS 与远端内容访问，作为未来替换实现的
+        防线（DOC-01）。
+        """
+        settings_getter = getattr(self.preview, "settings", None)
+        if not callable(settings_getter):
+            return
+        try:
+            from PySide6.QtWebEngineCore import QWebEngineSettings
+
+            settings = settings_getter()
+            settings.setAttribute(
+                QWebEngineSettings.WebAttribute.JavascriptEnabled, False
+            )
+            settings.setAttribute(
+                QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls,
+                False,
+            )
+        except Exception as e:  # noqa: BLE001 - 加固失败不应阻止预览
+            logging.debug(f"预览安全设置失败（忽略）: {e}")
+
     def _refresh_preview(self):
         """刷新右侧预览"""
         md = self.content()
@@ -615,6 +644,11 @@ class BeeWriteEditor(
                     "toc",
                 ],
             )
+            # DOC-01：QTextEdit 本身不执行脚本，但 Markdown 原始 HTML 直通；
+            # 统一做白名单净化，避免把 <iframe>/事件属性/本地资源引用带进
+            # 预览与后续导出。若未来预览换成 WebEngine，_harden_preview()
+            # 还会关闭 JS。
+            html = sanitize_html(html)
             self.preview.setHtml(html)
         except Exception as e:
             logging.error(f"预览渲染失败: {e}")

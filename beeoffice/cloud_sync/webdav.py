@@ -131,13 +131,28 @@ class WebDAVStorage(CloudStorage):
                 size = int(size_raw)
             except (TypeError, ValueError):
                 size = 0
-            # 修改时间可能是字符串或时间戳
+            # 修改时间可能是时间戳或 HTTP 日期字符串（RFC 1123）。
+            # 原实现只做 float()，而 WebDAV 的 <D:getlastmodified> 是
+            # "Wed, 21 Oct 2015 07:28:00 GMT" 这类字符串，于是 mtime 恒为 0，
+            # 同步引擎只能退回"按大小判断"，同尺寸修改会被判为已同步。
             mtime_raw = info.get("modified", 0)
             try:
                 mtime = float(mtime_raw)
             except (TypeError, ValueError):
-                # 若为日期字符串，忽略
                 mtime = 0.0
+                text = str(mtime_raw or "").strip()
+                if text:
+                    try:
+                        from datetime import timezone
+                        from email.utils import parsedate_to_datetime
+
+                        dt = parsedate_to_datetime(text)
+                        if dt is not None:
+                            if dt.tzinfo is None:
+                                dt = dt.replace(tzinfo=timezone.utc)
+                            mtime = dt.timestamp()
+                    except (TypeError, ValueError, OverflowError):
+                        mtime = 0.0
             return size, mtime
         except Exception as e:
             logging.error(f"获取文件信息失败 {remote_path}: {e}")

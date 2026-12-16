@@ -94,13 +94,17 @@ def ensure_dir(path) -> bool:
         return False
 
 
-def atomic_write_text(path, text: str, encoding: str = "utf-8") -> bool:
+def atomic_write_text(path, text: str, encoding: str = "utf-8",
+                      mode: int = None) -> bool:
     """
     原子写入文本文件。
 
     先写入同目录下的临时文件并 fsync，再用 os.replace() 覆盖目标。
     这样任何中途失败（磁盘满、权限、编码错误）都不会破坏原有文件——
     目标文件要么是旧的完整内容，要么是新的完整内容，不会出现被截断的空文件。
+
+    :param mode: 可选的最终权限（如 0o600）。用于设置/凭据类文件；
+                 不传则沿用 umask 默认值（保持旧行为）。
 
     实现说明（重要）：临时文件用 ``open(tmp, "x")`` 独占创建，
     **不要**用 ``tempfile.mkstemp()``。mkstemp 内部走 ``os.open()``，
@@ -124,6 +128,12 @@ def atomic_write_text(path, text: str, encoding: str = "utf-8") -> bool:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
+        if mode is not None:
+            try:
+                os.chmod(tmp_path, mode)
+            except OSError as e:
+                # 权限收紧失败不应让保存失败（Windows 上部分文件系统不支持）
+                logging.warning(f"设置文件权限失败（继续保存） {tmp_path}: {e}")
         os.replace(tmp_path, target)
         return True
     except Exception as e:
@@ -136,7 +146,7 @@ def atomic_write_text(path, text: str, encoding: str = "utf-8") -> bool:
         return False
 
 
-def atomic_write_json(path, obj, indent: int = 2) -> bool:
+def atomic_write_json(path, obj, indent: int = 2, mode: int = None) -> bool:
     """
     原子写入 JSON 文件。
 
@@ -148,7 +158,7 @@ def atomic_write_json(path, obj, indent: int = 2) -> bool:
     except Exception as e:
         logging.error(f"JSON 序列化失败（目标文件未改动） {path}: {e}")
         return False
-    return atomic_write_text(path, text)
+    return atomic_write_text(path, text, mode=mode)
 
 
 @contextmanager
