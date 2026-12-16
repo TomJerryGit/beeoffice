@@ -206,3 +206,96 @@ jobs:
             ${{ runner.temp }}/beeoffice-app.err.log
           if-no-files-found: ignore
           retention-days: 7
+
+  beecmd-asset-smoke:
+    name: beecmd release asset smoke
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Resolve release tag
+        id: tag
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ("${{ github.event_name }}" -eq "release") {
+            $tag = "${{ github.event.release.tag_name }}"
+          } else {
+            $tag = "${{ inputs.release_tag }}"
+          }
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            throw "release tag 为空"
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Release tag: $tag"
+
+      - name: Download, verify and smoke beecmd
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ steps.tag.outputs.tag }}"
+          $dir = Join-Path $env:RUNNER_TEMP "beecmd-release-smoke"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          # 和安装包 job 一样，先等 beecmd ZIP 与其 .sha256 真正上传完成。
+          $deadline = (Get-Date).AddMinutes(15)
+          while ($true) {
+            $release = gh release view $tag --repo "${{ github.repository }}" --json assets | ConvertFrom-Json
+            $names = @($release.assets | ForEach-Object { $_.name })
+            $hasZip = @($names | Where-Object { $_ -like "BeeOffice-beecmd-*.zip" }).Count -gt 0
+            $hasSha = @($names | Where-Object { $_ -like "BeeOffice-beecmd-*.zip.sha256" }).Count -gt 0
+            if ($hasZip -and $hasSha) { break }
+            if ((Get-Date) -ge $deadline) {
+              throw "beecmd release assets not available after 15 minutes: $($names -join ', ')"
+            }
+            Write-Host "Waiting for beecmd release assets..."
+            Start-Sleep -Seconds 15
+          }
+          gh release download $tag `
+            --repo "${{ github.repository }}" `
+            --pattern "BeeOffice-beecmd-*" `
+            --dir $dir
+          $zip = Get-ChildItem -LiteralPath $dir -Filter "BeeOffice-beecmd-*.zip" |
+            Select-Object -First 1
+          if (-not $zip) { throw "missing beecmd zip for release $tag" }
+          $shaFile = "$($zip.FullName).sha256"
+          if (-not (Test-Path -LiteralPath $shaFile)) {
+            throw "missing sha256 for $($zip.Name)"
+          }
+          $expected = ((Get-Content -LiteralPath $shaFile -Raw).Trim() -split "\s+")[0].ToLowerInvariant()
+          $actual = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expected -ne $actual) {
+            throw "sha256 mismatch for $($zip.Name)"
+          }
+          Write-Host "verified $($zip.Name): $actual"
+
+          $extract = Join-Path $dir "extracted"
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $extract -Force
+          $exe = Join-Path $extract "beecmd.exe"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "beecmd.exe missing from zip" }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "beecmd --version failed ($LASTEXITCODE)" }
+          & $exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "beecmd --help failed ($LASTEXITCODE)" }
+
+          $data = Join-Path $dir "data"
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          Set-Content -LiteralPath (Join-Path $data "sample.csv") `
+            -Value "name,qty`napple,3`nbanana,5" -Encoding utf8
+          & $exe convert (Join-Path $data "sample.csv") --to xlsx -o (Join-Path $data "sample.xlsx")
+          if ($LASTEXITCODE -ne 0) { throw "convert csv->xlsx failed ($LASTEXITCODE)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $data "sample.xlsx"))) {
+            throw "convert csv->xlsx produced no output"
+          }
+          & $exe info (Join-Path $data "sample.xlsx")
+          if ($LASTEXITCODE -ne 0) { throw "info xlsx failed ($LASTEXITCODE)" }
+
+          Set-Content -LiteralPath (Join-Path $data "note.md") `
+            -Value "# Hello`n`nBody." -Encoding utf8
+          & $exe convert (Join-Path $data "note.md") --to beshow -o (Join-Path $data "note.beshow")
+          if ($LASTEXITCODE -ne 0) { throw "convert md->beshow failed ($LASTEXITCODE)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $data "note.beshow"))) {
+            throw "convert md->beshow produced no output"
+          }
+          Write-Host "beecmd release asset smoke passed: $tag"

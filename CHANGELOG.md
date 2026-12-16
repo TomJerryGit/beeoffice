@@ -12,9 +12,9 @@
 ### 工程
 - tag 构建独立 `beecmd.exe` 后执行 `--version`/`--help` 启动冒烟，
   避免再次把“打包成功”当成“可启动”。
-- 新增 `beecmd release asset smoke` 手动 workflow：下载已发布 beecmd ZIP、
-  校验 SHA-256，并执行 `--version`、CSV→XLSX、`info` 与 Markdown→`.beshow`
-  冒烟；用于补独立 exe 在沙箱外/发布后的验收。
+- `windows-install-smoke` 新增独立的 `beecmd release asset smoke` job：下载已发布
+  beecmd ZIP、校验 SHA-256，并执行 `--version`、`--help`、CSV→XLSX、`info` 与
+  Markdown→`.beshow` 冒烟；用于补独立 exe 在沙箱外/发布后的验收。
 - `windows-install-smoke.yml` 在下载安装包前等待发布资产出现（最多 15 分钟），
   修复 release `published` 与资产上传之间的竞态；不再因首跑下载不到资产而红灯。
 
