@@ -9,6 +9,10 @@
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-5.2.3-orange.svg)](CHANGELOG.md)
 
+> ⚠️ **本 `main` 分支（v5.2.3）已于 2026-12-16 冻结为 legacy 审计线，不再发布。**
+> 当前唯一发布线是 [`release/5.10`](../../tree/release/5.10)（v5.10.6-beta，Unsigned Beta）。
+> 请以该分支的 README、发布说明与已知限制为准；冻结规则见 [docs/TAGS.md](docs/TAGS.md)。
+
 ---
 
 ## 📖 目录
