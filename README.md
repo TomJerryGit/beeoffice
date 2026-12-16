@@ -2,35 +2,51 @@
 
 > 百花寻觅，酿得甜蜜。
 
-轻量、快速、实而不华的桌面办公套件，基于 PySide6 构建。
+本地优先的中文文档工具：写作、表格、演示和 PDF 在一个桌面应用里，基于 PySide6 构建。
 
-[![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
-[![PySide6](https://img.shields.io/badge/PySide6-6.5+-green.svg)](https://doc.qt.io/qtforpython/)
+[![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4.svg)](docs/known-limitations.md)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.4.2-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-5.10.6-orange.svg)](CHANGELOG.md)
+[![Status](https://img.shields.io/badge/Status-Unsigned%20Beta-red.svg)](docs/validation-waiver-2026-12-01.md)
+
+---
+
+## 🎯 项目定位与当前状态
+
+**BeeOffice 是面向中文个人用户与技术型小团队的本地优先文档工具，不是 WPS / Microsoft Office 的替代品。**
+
+- **为谁做**：个人知识工作者、开发者、教师，以及希望文档默认不出本机的小团队。
+- **不做什么**：不做 Office 全量功能对标、企业协同、VBA/COM 生态，也不承诺“全格式兼容”。
+- **当前发布**：`release/5.10` 是唯一发布线；当前版本 v5.10.6-beta，Unsigned Beta。
+  `main`（v5.2.3）已冻结为 legacy 审计线，不再发布，参见 [docs/TAGS.md](docs/TAGS.md)。
+- **验证环境**：Windows 10/11 + Python 3.11。macOS/Linux 未验证，不承诺支持。
+- **验证缺口**：干净机安装/升级/卸载、Win11、72 小时稳定性、真实网盘/局域网、
+  50–100 份真实语料和外部 Beta 仍未完成，按
+  [docs/validation-waiver-2026-12-01.md](docs/validation-waiver-2026-12-01.md) 披露。
+- **自动化边界**：`beecmd` 只在 legacy `main`，**不在 5.10 发布包中**；是否以及如何移植
+  属于后续产品决策。
+- **完整说明**：[docs/产品定位-2026-12-16.md](docs/产品定位-2026-12-16.md)、
+  [docs/known-limitations.md](docs/known-limitations.md)、[PRIVACY.md](PRIVACY.md)。
 
 ---
 
 ## 📖 目录
 
+- [项目定位与当前状态](#-项目定位与当前状态)
 - [功能特性](#-功能特性)
-- [界面预览](#-界面预览)
 - [快速开始](#-快速开始)
-- [使用指南](#-使用指南)
-- [快捷键](#-快捷键)
-- [插件系统](#-插件系统)
-- [云同步](#-云同步)
-- [移动端访问](#-移动端访问)
-- [开发指南](#-开发指南)
-- [测试](#-测试)
+- [测试与质量门禁](#-测试与质量门禁)
 - [打包发布](#-打包发布)
-- [常见问题](#-常见问题)
-- [贡献指南](#-贡献指南)
-- [许可证](#-许可证)
+- [许可证与第三方组件](#-许可证与第三方组件)
+- [贡献与反馈](#-贡献与反馈)
 
 ---
 
 ## ✨ 功能特性
+
+> 以下是能力概览，不代表每一项都已在所有环境验收。逐项边界、未验证项与规避方式
+> 以 [docs/known-limitations.md](docs/known-limitations.md) 为准。
 
 ### 📝 蜜写 BeeWrite
 
@@ -54,16 +70,16 @@
 ### 📊 蜜算 BeeSheet
 
 - CSV / Excel 数据导入导出
-- 完整公式引擎：SUM、AVERAGE、IF、VLOOKUP、SUMIFS 等 80+ 函数
-- 自然语言生成公式（如"求和A1到A10"自动生成 `=SUM(A1:A10)`）
+- 公式引擎：SUM、AVERAGE、IF、VLOOKUP、SUMIFS 等常用函数
+- 自然语言生成公式（如“求和 A1 到 A10”生成 `=SUM(A1:A10)`）
 - 图表生成：折线图、柱状图、饼图、散点图、面积图、雷达图
-- 大文件分块加载（100MB+，**支持取消**）
+- 大文件分块加载（支持取消）
 - 数据清洗（去重、空值处理、分列）
 - 数据透视表
 - 条件格式（数据条 / 色阶 / 图标集）
 - 公式审计（追踪引用 / 从属）
 - 冻结窗格 / 筛选 / 排序 / 数据验证 / 名称管理器
-- 宏录制与播放
+- 宏录制与回放
 
 ### 🎥 蜜演 BeeShow
 
@@ -74,41 +90,42 @@
 - 排练计时
 - 导出 PPTX / PDF / HTML / PNG 图片序列 / GIF
 - 拖拽排序幻灯片
-- 激光笔 / 画笔（全屏播放时）
+- 激光笔 / 画笔（与投屏联动）
 
-### 📄 PDF 批注
+### 📄 PDF
 
 - 打开 PDF 进行批注、高亮、下划线、删除线、文字注释
-- 支持撤销（**区分页码**）
+- 支持撤销（区分页码）
 - 保存为 `.beeanno` 文件（旁挂）或烧录到 PDF
+- PDF 工具箱：合并 / 拆分 / 提取 / 删除页面 / 加密 / 水印 / 文本与图片
 - 多窗口管理
 
 ### ☁️ 云同步
 
-- WebDAV 支持
-- OneDrive 支持（基于 Microsoft Graph API）
-- Google Drive 支持（基于 Google Drive API v3）
-- 自动同步与手动同步
-- 同步进度显示
-- **冲突检测**：双向同步时避免覆盖新文件
+- WebDAV（远程地址要求 https）、OneDrive、Google Drive
+- 手动同步与自动同步
+- 文档级双向同步：按内容哈希与远端签名判断变化
+- 冲突时保留本地并另存远端副本，不自动覆盖任何一方
+- 不删除远端文件，不做远端删除同步
+- 同步范围、真实网盘验收边界见已知限制
 
 ### 📱 移动端访问
 
-- 内置 HTTP 服务器，手机浏览器即可查看文档
-- 响应式 Web 界面，支持文档列表与预览
-- 动态端口分配，避免冲突
+- 内置 HTTP 只读查看，默认只监听回环地址；局域网访问需显式开启并确认
+- 手机浏览器可查看文档列表与预览
 
 ### 🔌 插件系统
 
-- 动态发现与加载插件
-- 插件市场：安装、卸载、启用/禁用
-- 符合 `Plugin` 基类的接口规范
+- 动态发现与加载插件，符合 `Plugin` 基类接口规范
+- **本地**插件管理：从 ZIP/目录安装、启停、卸载（不是在线插件商店）
+- 插件 manifest 校验；发布版默认拒绝未签名插件
+- 插件是受信任的 Python 代码，没有沙箱
 
 ### 🎨 界面与体验
 
 - 明暗双主题
 - 4 种强调色（琥珀、海洋、森林、日落）
-- 中英文国际化
+- 中英文界面（语言包覆盖不全，缺少翻译时回退默认文案）
 - 命令面板（Ctrl+Shift+P）
 - 标签页拖拽合并
 - 未保存状态标记
@@ -117,62 +134,91 @@
 
 ---
 
-## 🖼 界面预览
-
-> 截图待补充
-
----
-
 ## 🚀 快速开始
 
 ### 环境要求
 
-- Python 3.9 或更高版本
-- Windows / macOS / Linux
+- Windows 10/11（已验证）
+- Python 3.11（已验证；requirements 中的 3.9+ 是历史下限，3.9/3.10 未验证）
 
-### 安装
+### 从源码启动
 
-```bash
-# 克隆仓库
-git clone https://github.com/TomJerryGit/beeoffice.git
+```powershell
+# main 是冻结的 legacy 线；发布线请用 release/5.10
+git clone -b release/5.10 https://github.com/TomJerryGit/beeoffice.git
 cd beeoffice
 
-# 安装依赖
-pip install -r requirements.txt
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 
-# 启动
+# 使用已锁定的运行时依赖（带 hash）
+python -m pip install --require-hashes -r requirements.lock
+
 python -m beeoffice.main
 ```
 
+开发/测试/打包依赖见 `requirements-dev.lock`（`pip install --require-hashes -r requirements-dev.lock`）。
+
+---
+
+## ✅ 测试与质量门禁
+
+发布线 CI 定义在 [.github/workflows/test.yml](.github/workflows/test.yml)：
+
+```powershell
+# 全量测试（Windows + Python 3.11，Qt 使用 offscreen）
+python -m pytest tests -q --timeout=120
+
+# 覆盖率 + 核心模块门槛
+python -m pytest tests -q --cov=beeoffice --cov-report=json:coverage.json --cov-report=term
+python tools/coverage_gate.py coverage.json
+
+# 语法、安全扫描与版本号一致性
+python tools/check_syntax.py
+python tools/security_scan.py
+python tools/sync_version.py
+```
+
+- 测试通过时进程必须以 **0** 退出；退出码非 0 或测试摘要缺失即视为失败。
+- 2026-12-16 基线（Windows 11 / Python 3.11.9 / PySide6 6.12.0）：
+  `1819 passed, 2 skipped`，pytest 退出码 0，全仓行覆盖率 68.10%。以 CI 最近一次结果为准。
+- 当前只对 Windows runner 做正式门禁；测试进程退出时的 QtWebEngine 析构由
+  `tests/conftest.py` 以 `pytest` 的退出状态结束进程，不改变通过/失败结论。
+- 核心逻辑模块要求 100% 行覆盖；全仓行覆盖率下限为 65%（2026-12-16 基线 68.10%），低于下限即失败。
+
+---
+
 ## 📦 打包发布
 
-两种包型，按是否需要「蜜演」选择：
+发布只能从 `release/5.10` 出，并且必须通过测试、覆盖率门禁与发布检查
+（`tools/release_check.py`、`tools/verify_release.py`）。产物为 **Unsigned Beta**，
+发布页须附 zip/安装器、`.sha256`、SBOM 与 Release Notes；不得称稳定版、LTS、GA 或“已签名”。
 
-| 版本 | 体积 | 说明 | 构建命令 |
-|---|---|---|---|
-| 完整版 | 605 MB | 含蜜演（内置 Chromium / WebEngine） | `python build.py` |
-| 精简版 | **250 MB** | 不含蜜演，其余三个模块完整 | `$env:BEEOFFICE_LITE=1; python -m PyInstaller beeoffice.spec` |
+- 完整版：包含蜜演（QtWebEngine）。
+- 精简版：不打包 QtWebEngine，其余模块保持可用（`BEEOFFICE_LITE=1`）。
 
-精简版把 QtWebEngine（单个 DLL 就有 194 MB）从包体里拆了出去。
-启动后日志会写明「蜜演未加载：当前为精简版（未打包 QtWebEngine）」，
-插件加载器自动跳过蜜演插件，**不会崩溃、不会报错**，其余功能完全不受影响。
+构建入口：`python beeoffice/build_release.py`；安装器：`python tools/build_installer.py`。
 
-两种包型用的是同一份代码，差异只在打包时是否带 WebEngine。
+---
 
-## 📄 许可证
+## 📄 许可证与第三方组件
 
-本项目**源代码**以 [MIT](LICENSE) 发布。
+BeeOffice 自身源代码以 [MIT](LICENSE) 发布。打包运行时包含第三方组件，分发二进制前请阅读
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，并按各组件的许可证要求随包附带许可证文本。
+发布构建会把 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`PRIVACY.md` 与 `licenses/` 复制进包。
 
-⚠️ 但打包分发的**二进制**包含第三方组件，其中 **PyMuPDF 是 AGPL-3.0**：
+当前运行时 PDF 后端为 **pypdf + pypdfium2 + reportlab**（运行时不再导入 PyMuPDF）。
+**PyMuPDF 仅作为开发/测试依赖**用于生成和校验样本，不在运行时导入，也不应打包进产物；
+如果自行把它打包分发，请自行评估其 AGPL / 商业许可义务。
 
-| 使用方式 | 义务 |
-|---|---|
-| 只用源码（`python -m beeoffice.main`） | 按 MIT 保留版权声明即可 |
-| 公开发布打包产物 | AGPL 要求向接收者提供完整对应源码，或购买 Artifex 商业授权 |
-| 不想承担 AGPL | 打包时排除 PDF 批注模块（目前需要手工改 `beeoffice.spec` 的 excludes） |
+---
 
-其余依赖（PySide6 为 LGPL-3.0、pandas/numpy 为 BSD 等）的说明见
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+## 🤝 贡献与反馈
 
-> 当前 `v5.2.0` 的发布**只包含源码**，未附带二进制，因此尚未触发 AGPL 的分发义务。
+当前是 Beta 阶段、以质量与真实场景验证为先，**不以功能数量作为贡献指标**。欢迎：
 
+- 提供可复现的失败样本（注意脱敏）与 Windows/Python 环境信息；
+- 帮助完成干净机安装、真实网盘/局域网、真实语料与外部 Beta 验证；
+- 报告数据丢失、崩溃、格式保真问题，并附最小复现。
+
+仓库：<https://github.com/TomJerryGit/beeoffice>（发布线 `release/5.10`）

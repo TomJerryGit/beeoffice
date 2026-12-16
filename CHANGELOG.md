@@ -7,6 +7,44 @@
 
 ---
 
+## [Unreleased] - 2026-12-16
+
+> 质量与定位整改：把质量证据做实、把发布线归一；不新增功能，不改版本号，不移动已有 tag。
+
+### 修复
+- 云同步：WebDAV 的 `modified` 解析 RFC 1123 HTTP 日期（无时区按 UTC），
+  `document_sync` 不再把真实 WebDAV 的 mtime 退化成 0，避免同尺寸远端变化漏检；
+  补带时区/无时区两个回归测试。
+- 补齐 `settings.py` 权限收紧失败分支与 WebDAV 无时区日期分支的测试，
+  核心模块 100% 覆盖率门禁恢复通过。
+- 打包：`beeoffice.spec` 显式排除 PyMuPDF、声明 `secret_store` 隐藏导入；
+  `release_check` 拒绝含 PyMuPDF 的 ZIP。
+
+### 工程
+- 测试工作流改为只在唯一发布线 `release/5.10` 的 push 上运行（PR 仍触发）；
+  GitHub-hosted 安装步骤统一使用 `requirements-dev.lock`（`--require-hashes`）。
+- `tools/coverage_gate.py` 新增全仓行覆盖率下限 65%；2026-12-16 本地基线为 68.10%。
+- 发布构建把 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`PRIVACY.md` 与
+  `licenses/`（LGPL-3.0 / GPL-3.0 / Qt-NOTICE）复制进 `dist/BeeOffice/`；
+  ZIP 与安装器都从该目录打包，`release_check` 校验这些文件。
+- 全量测试（Windows 11 / Python 3.11.9 / PySide6 6.12.0）：
+  **1819 passed, 2 skipped**，pytest 进程退出码 **0**（288.49s）；
+  核心模块 100% 与全仓 68.10% 门槛通过。`tests/conftest.py` 只跳过 QtWebEngine 析构，
+  并以 pytest 的 `exitstatus` 结束进程，不把失败降级为成功。
+
+### 文档
+- `main`（v5.2.3）冻结为 legacy 审计线，归档 tag `legacy/main-5.2.3-audit`；
+  `release/5.10` 是唯一发布线，规则见 `docs/TAGS.md`。
+- 修正 README 版本徽章（5.4.2 → 5.10.6），重写定位与快速开始；
+  更新 `THIRD_PARTY_NOTICES.md`，移除“运行时依赖 PyMuPDF/AGPL”的过期警告，
+  并说明 PyMuPDF 仅用于测试、LGPL/GPL 文本随包分发。
+- 新增 `docs/产品定位-2026-12-16.md`、`docs/known-limitations.md`、
+  `docs/安全修复迁移核对-2026-12-16.md`。
+- 明确 `beecmd` 不在 release/5.10 中（仅保留在 legacy main 历史），
+  是否移植需单独立项，不作为已发布能力宣传。
+
+---
+
 ## [5.10.6] - 2026-12-07
 
 > 稳定性补丁：启动、打印预览、Excel 表格复制/粘贴与 Word 表格交互。
