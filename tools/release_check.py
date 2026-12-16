@@ -3,7 +3,8 @@
 检查内容：
   - 版本号与 CHANGELOG / Release Notes 一致
   - ZIP / 安装包存在，SHA-256 文件与实际一致
-  - ZIP 可解压，且包含 BeeOffice/BeeOffice.exe
+  - ZIP 可解压，包含 BeeOffice/BeeOffice.exe、LICENSE、THIRD_PARTY_NOTICES.md、
+    licenses/ 下的 LGPL/GPL/Qt 文本，且不含 PyMuPDF（AGPL，仅测试依赖）
   - 安全扫描无 high 项
   - 可选：coverage.json 通过核心 100% 门槛
   - Release Notes 包含未签名/无干净机验收/Win11 未验证披露
@@ -32,6 +33,23 @@ REQUIRED_NOTES = (
     "未做 Windows 10/11 干净机安装验收",
     "Windows 11 未验证",
 )
+REQUIRED_ZIP_LICENSES = (
+    "BeeOffice/LICENSE",
+    "BeeOffice/THIRD_PARTY_NOTICES.md",
+    "BeeOffice/licenses/LGPL-3.0.txt",
+    "BeeOffice/licenses/GPL-3.0.txt",
+    "BeeOffice/licenses/Qt-NOTICE.txt",
+)
+
+
+def _is_pymupdf_entry(name: str) -> bool:
+    """判断 ZIP 条目是否属于 PyMuPDF（AGPL，只允许出现在测试环境）。"""
+    parts = name.lower().replace("\\", "/").split("/")
+    return any(
+        part in ("fitz", "pymupdf", "pymupdf4llm")
+        or part.startswith(("fitz.", "pymupdf.", "pymupdf4llm."))
+        for part in parts
+    )
 
 
 def read_version() -> str:
@@ -88,6 +106,15 @@ def check_zip(path: Path) -> list[str]:
             names = set(z.namelist())
             if "BeeOffice/BeeOffice.exe" not in names:
                 errors.append("ZIP 缺少 BeeOffice/BeeOffice.exe")
+            for required in REQUIRED_ZIP_LICENSES:
+                if required not in names:
+                    errors.append(f"ZIP 缺少许可文件: {required}")
+            forbidden = sorted(n for n in names if _is_pymupdf_entry(n))
+            if forbidden:
+                errors.append(
+                    "ZIP 含 PyMuPDF（AGPL，仅测试依赖）: "
+                    + ", ".join(forbidden[:3])
+                )
     except Exception as e:
         errors.append(f"ZIP 打开失败: {e}")
     return errors

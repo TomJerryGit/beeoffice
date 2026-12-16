@@ -86,6 +86,8 @@ hiddenimports = [
     # 云存储 SDK（延迟导入，静态分析可能漏掉）
     "webdav3.client",
     "requests",
+    # 设置文件里的 DPAPI 凭据模块（settings 内延迟导入，显式声明更稳妥）
+    "beeoffice.secret_store",
     # matplotlib Agg 后端（蜜写公式渲染、蜜算图表）
     "matplotlib.backends.backend_agg",
 ]
@@ -139,6 +141,9 @@ excludes = [
     "ruff",
     "mypy",
     "pyinstaller",
+    # 许可证/运行时边界：PyMuPDF 只在测试环境使用，不能进入发布包
+    "fitz",
+    "pymupdf",
     # GUI 库（只保留 PySide6）
     "PyQt5",
     "PyQt6",

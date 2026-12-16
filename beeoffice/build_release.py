@@ -133,6 +133,37 @@ def create_zip(root: Path, version: str) -> Path:
         return None
 
 
+# ---------- 许可证文件 ----------
+RELEASE_NOTICE_FILES = ("LICENSE", "THIRD_PARTY_NOTICES.md", "PRIVACY.md")
+
+
+def copy_license_files(root: Path, dist_dir: Path) -> bool:
+    """把许可证与第三方声明复制到发布目录顶层。
+
+    ZIP 与安装器都从 dist/BeeOffice 打包，因此放在这里能同时覆盖两种产物。
+    缺少任何必需文件都返回 False，避免“构建成功但许可文本没带”的假绿。
+    """
+    missing = [
+        name for name in RELEASE_NOTICE_FILES
+        if not (root / name).is_file()
+    ]
+    licenses_dir = root / "licenses"
+    if not licenses_dir.is_dir():
+        missing.append("licenses/")
+    for name in ("LGPL-3.0.txt", "GPL-3.0.txt", "Qt-NOTICE.txt"):
+        if not (licenses_dir / name).is_file():
+            missing.append(f"licenses/{name}")
+    if missing:
+        print(f"❌ 缺少发布许可文件: {', '.join(missing)}")
+        return False
+
+    for name in RELEASE_NOTICE_FILES:
+        shutil.copy2(root / name, dist_dir / name)
+    shutil.copytree(licenses_dir, dist_dir / "licenses", dirs_exist_ok=True)
+    print("✅ 已复制 LICENSE / THIRD_PARTY_NOTICES / PRIVACY / licenses/")
+    return True
+
+
 # ---------- 校验和 ----------
 def compute_sha256(file_path: Path) -> str:
     """计算文件的 SHA-256 校验和"""
@@ -238,6 +269,12 @@ def main():
         print(f"❌ 未找到输出目录: {dist_dir}")
         sys.exit(1)
     print(f"✅ 打包目录已生成: {dist_dir}")
+    print()
+
+    # 许可证与第三方声明必须随包分发（MIT / LGPL / GPL 等）
+    if not copy_license_files(root, dist_dir):
+        print("❌ 许可证文件不完整，拒绝生成发布包")
+        sys.exit(1)
     print()
 
     # 生成 ZIP
