@@ -108,6 +108,18 @@ def test_webdav_info_parses_http_date():
     assert mtime == pytest.approx(1445412480.0)
 
 
+def test_webdav_info_parses_naive_http_date():
+    """没有时区的 HTTP 日期按 UTC 处理（真实 WebDAV 也常见这种写法）。"""
+    s = make_webdav()
+    s._client.info = lambda path: {
+        "size": "12",
+        "modified": "Wed, 21 Oct 2015 07:28:00",
+    }
+    size, mtime = s.get_file_info("x")
+    assert size == 12
+    assert mtime == pytest.approx(1445412480.0)
+
+
 def test_google_helpers(monkeypatch):
     g = GoogleDriveStorage({"access_token": "tok"})
     assert g._headers()["Authorization"] == "Bearer tok"

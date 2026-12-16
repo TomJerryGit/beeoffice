@@ -1,13 +1,15 @@
 name: tests
 
-# M1A 发布门禁：
+# 发布门禁（唯一发布线 release/5.10；main 已冻结为 legacy）：
 #   fast  = 语法 / 公式语义 / 最小单测 / 安全扫描
-#   full  = 全量测试 + 覆盖率 + 核心 100% + 安全扫描
-# full 不再 continue-on-error；失败即阻塞。
+#   full  = 全量测试 + 覆盖率 + 核心 100% 与全仓下限 + 安全扫描
+# full 不再 continue-on-error；pytest 进程退出码非 0 即阻塞。
+# 测试进程的退出码就是崩溃门禁：conftest 只跳过 QtWebEngine 析构，并以
+# pytest 的 exitstatus 结束进程，不会把失败降级成成功。
 
 on:
   push:
-    branches: [main, master]
+    branches: [release/5.10]
   pull_request:
   workflow_dispatch:
 
@@ -56,7 +58,7 @@ jobs:
         if: runner.environment == 'github-hosted'
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy pandas python-docx beautifulsoup4 markdown lxml pillow pytest
+          python -m pip install --require-hashes -r requirements-dev.lock
 
       - name: 语法编译检查
         run: python tools/check_syntax.py
@@ -119,7 +121,7 @@ jobs:
       - name: 安全扫描（AST）
         run: python tools/security_scan.py
 
-      - name: 核心模块 100% 覆盖率门槛
+      - name: 覆盖率门槛（核心模块 100% + 全仓下限）
         run: python tools/coverage_gate.py coverage.json
 
       - name: 上传覆盖率报告

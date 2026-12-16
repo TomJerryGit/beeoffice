@@ -75,3 +75,20 @@ class TestSensitiveEncoding:
 
         s2 = AppSettings()
         assert s2.webdav_pass == "my_secret_password"
+
+    def test_save_survives_chmod_failure(self, temp_settings, monkeypatch):
+        """收紧权限失败不应导致设置文件保存失败（部分文件系统不支持 chmod）。"""
+        import os
+
+        from beeoffice.settings import AppSettings
+
+        def fail_chmod(*args, **kwargs):
+            raise OSError("chmod not supported")
+
+        monkeypatch.setattr(os, "chmod", fail_chmod)
+        s = AppSettings()
+        s.theme = "dark"
+        assert s.save() is True
+
+        s2 = AppSettings()
+        assert s2.theme == "dark"

@@ -1,4 +1,4 @@
-"""覆盖率门槛：核心模块 100%，GUI 只报告不设硬门槛。
+"""覆盖率门槛：核心模块 100% + 全仓不跌破基线。
 
 用法：
     pytest tests --cov=beeoffice --cov-report=json:coverage.json
@@ -6,6 +6,9 @@
 
 核心模块清单是"纯逻辑/数据/协议"层，不包含 Qt 弹窗、导出集成、
 安装器和构建脚本。新增核心模块时必须先更新 CORE_MODULES。
+
+全仓门槛用于防止回退：2026-12-16 的本地基线是 68.10%，
+门槛设为 65%（留出不同环境的小幅波动空间）。GUI 仍不要求 100%。
 """
 from __future__ import annotations
 
@@ -28,6 +31,9 @@ CORE_MODULES = [
     "beeoffice/settings.py",
     "beeoffice/update_checker.py",
 ]
+
+#: 全仓行覆盖率下限（2026-12-16 基线 68.10%）。
+MIN_TOTAL_PERCENT = 65.0
 
 
 def normalize(path: str) -> str:
@@ -60,14 +66,21 @@ def main() -> int:
             failures.append(name)
 
     total = data.get("totals", {}).get("percent_covered")
-    if total is not None:
-        print(f"\n全仓（含 GUI）覆盖率：{total:.2f}%")
-        print("GUI 覆盖率仅报告，不设 100% 门槛。")
+    if total is None:
+        failures.append("coverage.json 缺少 totals.percent_covered")
+    elif isinstance(total, bool) or not isinstance(total, (int, float)):
+        failures.append("coverage.json 的 totals.percent_covered 不是数字")
+    else:
+        print(f"\n全仓（含 GUI）覆盖率：{total:.2f}%（下限 {MIN_TOTAL_PERCENT:.2f}%）")
+        if total < MIN_TOTAL_PERCENT:
+            failures.append(
+                f"全仓覆盖率 {total:.2f}% 低于下限 {MIN_TOTAL_PERCENT:.2f}%"
+            )
 
     if failures:
-        print(f"\n核心门槛失败：{len(failures)} 个模块未达到 100%")
+        print(f"\n覆盖率门槛失败：{len(failures)} 项")
         return 1
-    print("\n核心模块 100% 门槛通过")
+    print("\n核心模块 100% 与全仓下限门槛通过")
     return 0
 
 
