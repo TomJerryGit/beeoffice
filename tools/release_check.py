@@ -5,6 +5,7 @@
   - ZIP / 安装包存在，SHA-256 文件与实际一致
   - ZIP 可解压，包含 BeeOffice/BeeOffice.exe、LICENSE、THIRD_PARTY_NOTICES.md、
     licenses/ 下的 LGPL/GPL/Qt 文本，且不含 PyMuPDF（AGPL，仅测试依赖）
+  - 独立 beecmd ZIP 存在、哈希一致、包含 exe/README/许可文件且不含 PyMuPDF
   - 安全扫描无 high 项
   - 可选：coverage.json 通过核心 100% 门槛
   - Release Notes 包含未签名/无干净机验收/Win11 未验证披露
@@ -29,6 +30,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ZIP_TEMPLATE = "BeeOffice-v{version}-windows.zip"
 SETUP_TEMPLATE = "BeeOffice-Setup-v{version}.exe"
+CLI_ZIP_TEMPLATE = "BeeOffice-beecmd-v{version}-windows.zip"
+CLI_DIST = ROOT / "_ptmp" / "dist_cli"
 REQUIRED_NOTES = (
     "未做 Windows 10/11 干净机安装验收",
     "Windows 11 未验证",
@@ -39,6 +42,16 @@ REQUIRED_ZIP_LICENSES = (
     "BeeOffice/licenses/LGPL-3.0.txt",
     "BeeOffice/licenses/GPL-3.0.txt",
     "BeeOffice/licenses/Qt-NOTICE.txt",
+)
+REQUIRED_CLI_ENTRIES = (
+    "beecmd.exe",
+    "README-beecmd.txt",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "PRIVACY.md",
+    "licenses/LGPL-3.0.txt",
+    "licenses/GPL-3.0.txt",
+    "licenses/Qt-NOTICE.txt",
 )
 
 
@@ -57,6 +70,16 @@ def read_version() -> str:
     match = re.search(r'__version__\s*=\s*"([^"]+)"', text)
     if not match:
         raise SystemExit("无法读取版本号")
+    return match.group(1)
+
+
+def read_cli_version() -> str:
+    text = (ROOT / "beeoffice" / "beecmd.py").read_text(encoding="utf-8")
+    match = re.search(
+        r'^__version__\s*=\s*["\']([^"\']+)["\']', text, re.MULTILINE
+    )
+    if not match:
+        raise SystemExit("无法读取 beecmd 版本号")
     return match.group(1)
 
 
@@ -117,6 +140,30 @@ def check_zip(path: Path) -> list[str]:
                 )
     except Exception as e:
         errors.append(f"ZIP 打开失败: {e}")
+    return errors
+
+
+def check_cli_zip(path: Path) -> list[str]:
+    errors = check_hash_file(path)
+    if not path.is_file():
+        return errors
+    try:
+        with zipfile.ZipFile(path) as z:
+            bad = z.testzip()
+            if bad is not None:
+                errors.append(f"beecmd ZIP 损坏，首个错误文件: {bad}")
+            names = set(z.namelist())
+            for required in REQUIRED_CLI_ENTRIES:
+                if required not in names:
+                    errors.append(f"beecmd ZIP 缺少文件: {required}")
+            forbidden = sorted(n for n in names if _is_pymupdf_entry(n))
+            if forbidden:
+                errors.append(
+                    "beecmd ZIP 含 PyMuPDF（AGPL，仅测试依赖）: "
+                    + ", ".join(forbidden[:3])
+                )
+    except Exception as e:
+        errors.append(f"beecmd ZIP 打开失败: {e}")
     return errors
 
 
@@ -221,6 +268,8 @@ def main(argv=None) -> int:
     version = read_version()
     zip_path = ROOT / ZIP_TEMPLATE.format(version=version)
     setup_path = ROOT / "release-archive" / SETUP_TEMPLATE.format(version=version)
+    cli_version = read_cli_version()
+    cli_zip = CLI_DIST / CLI_ZIP_TEMPLATE.format(version=cli_version)
 
     errors: list[str] = []
     errors += check_changelog(version)
@@ -228,6 +277,7 @@ def main(argv=None) -> int:
     errors += check_hash_file(zip_path)
     errors += check_hash_file(setup_path)
     errors += check_zip(zip_path)
+    errors += check_cli_zip(cli_zip)
     errors += check_installer_freshness(setup_path)
 
     sig = check_signature(setup_path)
@@ -251,6 +301,7 @@ def main(argv=None) -> int:
     print(f"\n发布检查通过：v{version}")
     print(f"  ZIP:   {zip_path.name}")
     print(f"  Setup: {setup_path.name}")
+    print(f"  CLI:   {cli_zip.name} (beecmd v{cli_version})")
     if sig != "Valid":
         print("  [WARN] 安装包未签名；只能按 Beta/Unsigned 发布")
     return 0

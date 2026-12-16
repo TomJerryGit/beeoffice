@@ -65,6 +65,7 @@ jobs:
         run: |
           python tools/check_syntax.py
           python -m pytest tests/unit/test_formula_excel_semantics.py tests/unit/test_settings.py -q
+          python -m pytest tests/unit/test_build_cli.py tests/unit/test_beecmd.py tests/unit/test_beecmd_pdf_tools.py -q
 
       - name: Build release zip
         run: python beeoffice/build_release.py
@@ -74,6 +75,9 @@ jobs:
 
       - name: Build installer
         run: python tools/build_installer.py --skip-build
+
+      - name: Build standalone beecmd
+        run: python tools/build_cli.py
 
       - name: Release checks
         run: python tools/release_check.py --skip-coverage
@@ -93,6 +97,15 @@ jobs:
           foreach ($path in @($zip, $zipSha, $setup, $setupSha)) {
             if (-not (Test-Path -LiteralPath $path)) { throw "missing build asset: $path" }
             Copy-Item -LiteralPath $path -Destination $out -Force
+          }
+
+          $cliZips = Get-ChildItem -Path "_ptmp/dist_cli" -Filter "BeeOffice-beecmd-v*-windows.zip"
+          if (-not $cliZips) { throw "missing beecmd zip" }
+          foreach ($cliZip in $cliZips) {
+            $cliSha = "$($cliZip.FullName).sha256"
+            if (-not (Test-Path -LiteralPath $cliSha)) { throw "missing beecmd sha256" }
+            Copy-Item -LiteralPath $cliZip.FullName -Destination $out -Force
+            Copy-Item -LiteralPath $cliSha -Destination $out -Force
           }
 
           $notes = "docs/release-notes-v$version.md"
@@ -137,6 +150,7 @@ jobs:
           subject-path: |
             BeeOffice-v*-windows.zip
             release-archive/BeeOffice-Setup-v*.exe
+            _ptmp/dist_cli/BeeOffice-beecmd-v*-windows.zip
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4

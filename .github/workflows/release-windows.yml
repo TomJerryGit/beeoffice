@@ -40,6 +40,7 @@ jobs:
         run: |
           python tools/check_syntax.py
           python -m pytest tests/unit/test_formula_excel_semantics.py tests/unit/test_settings.py -q
+          python -m pytest tests/unit/test_build_cli.py tests/unit/test_beecmd.py tests/unit/test_beecmd_pdf_tools.py -q
 
       - name: 构建发布包
         run: python beeoffice/build_release.py
@@ -50,6 +51,9 @@ jobs:
       - name: 构建安装器
         run: python tools/build_installer.py --skip-build
 
+      - name: 构建独立 beecmd
+        run: python tools/build_cli.py
+
       - name: 发布检查（安全/哈希/ZIP/说明；Unsigned）
         run: python tools/release_check.py --skip-coverage
 
@@ -59,6 +63,7 @@ jobs:
           subject-path: |
             BeeOffice-v*-windows.zip
             release-archive/BeeOffice-Setup-v*.exe
+            _ptmp/dist_cli/BeeOffice-beecmd-v*-windows.zip
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
@@ -69,5 +74,7 @@ jobs:
             BeeOffice-v*-windows.zip.sha256
             release-archive/BeeOffice-Setup-v*.exe
             release-archive/BeeOffice-Setup-v*.exe.sha256
+            _ptmp/dist_cli/BeeOffice-beecmd-v*-windows.zip
+            _ptmp/dist_cli/BeeOffice-beecmd-v*-windows.zip.sha256
             sbom/cyclonedx-bom.json
           if-no-files-found: error

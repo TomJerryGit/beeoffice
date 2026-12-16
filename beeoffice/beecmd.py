@@ -625,7 +625,7 @@ def _extract_text(path: Path) -> str:
     从不同文件类型取出**纯文本**（供文本比对）。
 
     * `.docx`：python-docx（段落 + 表格单元格）
-    * `.pdf`：PyMuPDF（逐页取文本）
+    * `.pdf`：pdf_backend（逐页取文本；运行时 pypdf 栈）
     * 其它：按文本读（UTF-8，容忍 BOM）
     """
     suffix = path.suffix.lower()
@@ -1541,7 +1541,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify.add_argument("artifact")
     p_verify.add_argument("--report", help="报告输出路径（默认打印）")
 
-    # ---------- v0.5：PDF 页面/权限工具（PyMuPDF，零 Qt） ----------
+    # ---------- v0.5：PDF 页面/权限工具（pypdf 栈，零 Qt） ----------
     p_pdf_merge = sub.add_parser(
         "pdf-merge", help="合并多个 PDF 为一个新文件（不修改源文件）"
     )

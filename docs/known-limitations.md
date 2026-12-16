@@ -3,7 +3,7 @@
 > 本文件是发布门禁的一部分。每条限制必须能回答：现象、影响、当前规避方式、
 > 计划/状态。README、Release Notes 与本文冲突时，以本文、验证豁免和自动化测试为准。
 >
-> 基线：`release/5.10`，5.10.6-beta，Unsigned Beta。`main` 是冻结的 legacy 审计线。
+> 基线：`release/5.10`，5.10.7-beta，Unsigned Beta。`main` 是冻结的 legacy 审计线。
 
 ---
 
@@ -11,7 +11,7 @@
 
 | 限制 | 影响 | 规避 / 当前做法 | 状态 |
 |---|---|---|---|
-| 只把 Windows 10/11 + Python 3.11 作为验证环境 | macOS/Linux 可能在字体、路径、打包上有问题 | 文档只承诺 Windows；非 Windows 用户自行评估源码运行 | 持续 |
+| 只把 Windows 10 + Python 3.11 作为验证环境（Windows 11 未验证） | Win11 与 macOS/Linux 可能在字体、路径、打包上有问题 | 文档只承诺 Windows 10；其它环境用户自行评估源码运行 | 持续 |
 | Windows 干净机安装/升级/卸载/回滚未验证 | 安装器可能在目标机器失败 | 发布为 Unsigned Beta；不称稳定版/GA | 待验证资源（见 validation-waiver） |
 | Win11 未验证 | 可能在 Win11 上出现未暴露的问题 | 文档明示 | 待验证资源 |
 | 无 Authenticode 签名 | SmartScreen 可能提示“未知发布者” | 发布页提供 sha256、SBOM、Release Notes；用户核对哈希 | 已接受（无证书预算） |
@@ -69,8 +69,12 @@
 
 | 限制 | 影响 | 规避 | 状态 |
 |---|---|---|---|
-| `beecmd` 不在 release/5.10 中，只存在于 legacy `main`（v5.2.3） | 当前发布包不能从命令行批量转换/清洗/调用 AI | 不要向 5.10 用户宣传 CLI；如确需，使用 legacy 线并接受其老版本风险 | **待产品决策（是否/如何移植）** |
-| 若未来移植，CLI 与 GUI 共享模块的 API 已分叉 | 直接 cherry-pick 不可行 | 单独立项：API 兼容评估、测试、独立可执行/打包策略 | 未开始 |
+| 独立 `beecmd.exe` 是单独下载附件，不在 GUI 安装器中 | 只安装 GUI 的用户找不到 CLI | 发布页单独提供 CLI ZIP；源码用户用 `python -m beeoffice.beecmd` | 已恢复，文档说明 |
+| 独立 exe 显式排除 PySide6；源码的 `md → pdf` 还需要可选依赖 WeasyPrint | 不能用 CLI 生成 `md → docx/pdf`（源码可做 docx；安装 WeasyPrint 后可做 PDF） | 表格/AI/PDF 工具/`.beshow` 继续用 CLI；docx 用 GUI 或源码；PDF 安装 WeasyPrint 后用源码 | 设计限制 |
+| PDF 工具走 pypdf 栈，不承诺与 Acrobat/WPS 的复杂 PDF 兼容 | 复杂页面/表单/权限可能失败或退化 | 保留源文件；查看返回码与报告 | 持续 |
+| AI 任务与 `clean` 的 AI 模式需要可用的 OpenAI 兼容端点 | 没有 Key/模型时失败 | 用 `--api-base`/`--model` 或应用 AI 设置；失败不写结果、不伪装 AI 输出 | 设计如此 |
+| 独立 exe 未在**无 Python 的干净机器**上做外部验收，且未签名 | SmartScreen 告警；未知环境兼容性 | 按 Unsigned Beta 发布，核对 ZIP SHA-256，先小范围试用 | 待验证资源 |
+| CLI 版本 0.5.0 与应用版本 5.10.7 独立编号 | 资产名（`BeeOffice-beecmd-v0.5.0-windows.zip`）与 GUI 版本不同 | `beecmd --version` 查看 CLI 版本；Release Notes 说明两者关系 | 设计如此 |
 
 ## 8. 验证缺口（当前未完成）
 
@@ -79,6 +83,7 @@
 - 72 小时连续运行；
 - 真实 WebDAV/OneDrive/Google Drive 与真实局域网；
 - 50–100 份可分发真实语料往返；
+- 独立 `beecmd.exe` 在无 Python 干净机上的外部验证（至少 3 条真实流水线）；
 - 外部 Beta 用户（≥20 人）反馈闭环。
 
 以上均按 `docs/validation-waiver-2026-12-01.md` 作为**未完成验证**披露，不得用

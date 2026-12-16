@@ -127,7 +127,8 @@ zip entries ["beecmd.exe", "README-beecmd.txt"]
   修改 `tools/build_cli.py` 的 `--onefile` 即可）；
 - 中文在 cp936 控制台正常显示，但捕获/重定向到 UTF-8 文件时可能出现乱码；
 - AI 任务需要可用的 OpenAI 兼容端点（本地 Ollama 或云端 Key）；
-- 体积 77.5 MB 主要来自 pandas/numpy/openpyxl/pymupdf/python-docx/pptx，未进一步裁剪。
+- 历史 77.5 MB 版本主要来自 pandas/numpy/openpyxl/pymupdf/python-docx/pptx；当前运行时已移除
+  PyMuPDF（改用 pypdf/pypdfium2/reportlab），当前产物体积以 `tools/build_cli.py` 的输出为准。
 
 ## 7. 复跑
 

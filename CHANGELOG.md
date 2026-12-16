@@ -7,9 +7,18 @@
 
 ---
 
-## [Unreleased] - 2026-12-16
+## [5.10.7] - 2026-12-16
 
-> 质量与定位整改：把质量证据做实、把发布线归一；不新增功能，不改版本号，不移动已有 tag。
+> 质量与定位整改 + beecmd CLI 回归：把质量证据做实、把发布线归一，并恢复命令行自动化。
+
+### 新增
+- 恢复 `beecmd` 0.5.0 无界面 CLI（`python -m beeoffice.beecmd`）：表格互转/合并/校验/清洗、
+  Markdown → `.beshow`、AI 六任务、PDF 工具（合并/拆分/提取/删除/加密/水印/文本/图片）
+  与 `batch --audit`；移植 `beesheet_workbook.py`、`ai_client.py` 及对应测试。
+- 恢复独立 `beecmd.exe` 打包脚本 `tools/build_cli.py`（PyInstaller，显式排除 Qt/PyMuPDF）；
+  独立 exe 不包含依赖 Qt 的 `md → docx/pdf`；ZIP 附带 `LICENSE`、`THIRD_PARTY_NOTICES.md`
+  与 `licenses/`。
+- `beecmd` 的 `batch --audit` 对 `api_key`/`password`/`token` 等字段脱敏（从 main 安全修复移植）。
 
 ### 修复
 - 云同步：WebDAV 的 `modified` 解析 RFC 1123 HTTP 日期（无时区按 UTC），
@@ -23,25 +32,28 @@
 ### 工程
 - 测试工作流改为只在唯一发布线 `release/5.10` 的 push 上运行（PR 仍触发）；
   GitHub-hosted 安装步骤统一使用 `requirements-dev.lock`（`--require-hashes`）。
-- `tools/coverage_gate.py` 新增全仓行覆盖率下限 65%；2026-12-16 本地基线为 68.10%。
+- `tools/coverage_gate.py` 新增全仓行覆盖率下限 65%；2026-12-16 本地基线为 68.46%。
+- `BeeWriteEditor.export_pdf(path)` 支持程序化导出（CLI 使用，不弹框、返回布尔值）；
+  `utils` 补回 `atomic_replace`，供 `beecmd clean` 原子写 xlsx。
 - 发布构建把 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`PRIVACY.md` 与
   `licenses/`（LGPL-3.0 / GPL-3.0 / Qt-NOTICE）复制进 `dist/BeeOffice/`；
   ZIP 与安装器都从该目录打包，`release_check` 校验这些文件。
-- 全量测试（Windows 11 / Python 3.11.9 / PySide6 6.12.0）：
-  **1819 passed, 2 skipped**，pytest 进程退出码 **0**（288.49s）；
-  核心模块 100% 与全仓 68.10% 门槛通过。`tests/conftest.py` 只跳过 QtWebEngine 析构，
-  并以 pytest 的 `exitstatus` 结束进程，不把失败降级为成功。
+- 全量测试（Windows 10 / Python 3.11.9 / PySide6 6.12.0）：
+  **1924 passed, 3 skipped**，pytest 进程退出码 **0**（339.04s）；
+  核心模块 100% 与全仓 68.46% 门槛通过。3 个跳过：boto3 缺失（S3 测试）、
+  weasyprint 缺失（PDF 导出测试）、POSIX mode 检查在 Windows 跳过。
+- 修复 `tests/conftest.py` 的 QtWebEngine 退出兜底：`TerminateProcess` 是异步的，
+  成功返回后不能再调用 `os._exit`（否则可能二次析构并触发 0xC0000005）；改为阻塞等待
+  系统终止进程，仅在其失败时退回 `os._exit`。本轮全量测试稳定以 0 退出。
 
 ### 文档
 - `main`（v5.2.3）冻结为 legacy 审计线，归档 tag `legacy/main-5.2.3-audit`；
   `release/5.10` 是唯一发布线，规则见 `docs/TAGS.md`。
-- 修正 README 版本徽章（5.4.2 → 5.10.6），重写定位与快速开始；
+- 修正 README 版本徽章（5.4.2 → 5.10.7），重写定位与快速开始；
   更新 `THIRD_PARTY_NOTICES.md`，移除“运行时依赖 PyMuPDF/AGPL”的过期警告，
   并说明 PyMuPDF 仅用于测试、LGPL/GPL 文本随包分发。
 - 新增 `docs/产品定位-2026-12-16.md`、`docs/known-limitations.md`、
-  `docs/安全修复迁移核对-2026-12-16.md`。
-- 明确 `beecmd` 不在 release/5.10 中（仅保留在 legacy main 历史），
-  是否移植需单独立项，不作为已发布能力宣传。
+  `docs/安全修复迁移核对-2026-12-16.md`；恢复 beecmd 相关文档与 v5.10.7 发布说明。
 
 ---
 

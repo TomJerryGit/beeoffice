@@ -5,9 +5,9 @@
 本地优先的中文文档工具：写作、表格、演示和 PDF 在一个桌面应用里，基于 PySide6 构建。
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4.svg)](docs/known-limitations.md)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010-0078D4.svg)](docs/known-limitations.md)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-5.10.6-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-5.10.7-orange.svg)](CHANGELOG.md)
 [![Status](https://img.shields.io/badge/Status-Unsigned%20Beta-red.svg)](docs/validation-waiver-2026-12-01.md)
 
 ---
@@ -18,14 +18,14 @@
 
 - **为谁做**：个人知识工作者、开发者、教师，以及希望文档默认不出本机的小团队。
 - **不做什么**：不做 Office 全量功能对标、企业协同、VBA/COM 生态，也不承诺“全格式兼容”。
-- **当前发布**：`release/5.10` 是唯一发布线；当前版本 v5.10.6-beta，Unsigned Beta。
+- **当前发布**：`release/5.10` 是唯一发布线；当前版本 v5.10.7-beta，Unsigned Beta。
   `main`（v5.2.3）已冻结为 legacy 审计线，不再发布，参见 [docs/TAGS.md](docs/TAGS.md)。
-- **验证环境**：Windows 10/11 + Python 3.11。macOS/Linux 未验证，不承诺支持。
+- **验证环境**：Windows 10 + Python 3.11；Windows 11 未验证。macOS/Linux 未验证，不承诺支持。
 - **验证缺口**：干净机安装/升级/卸载、Win11、72 小时稳定性、真实网盘/局域网、
   50–100 份真实语料和外部 Beta 仍未完成，按
   [docs/validation-waiver-2026-12-01.md](docs/validation-waiver-2026-12-01.md) 披露。
-- **自动化边界**：`beecmd` 只在 legacy `main`，**不在 5.10 发布包中**；是否以及如何移植
-  属于后续产品决策。
+- **命令行自动化**：`beecmd` 0.5.0 已回归 `release/5.10`；独立 `beecmd.exe` 作为单独附件发布，
+  源码、命令与限制见下面的“命令行 beecmd”一节。
 - **完整说明**：[docs/产品定位-2026-12-16.md](docs/产品定位-2026-12-16.md)、
   [docs/known-limitations.md](docs/known-limitations.md)、[PRIVACY.md](PRIVACY.md)。
 
@@ -35,6 +35,7 @@
 
 - [项目定位与当前状态](#-项目定位与当前状态)
 - [功能特性](#-功能特性)
+- [命令行 beecmd](#-命令行-beecmd)
 - [快速开始](#-快速开始)
 - [测试与质量门禁](#-测试与质量门禁)
 - [打包发布](#-打包发布)
@@ -134,11 +135,40 @@
 
 ---
 
+## 🖥️ 命令行 beecmd
+
+`beecmd` 是 BeeOffice 的无界面命令行入口，当前独立版本 **0.5.0**，随 `release/5.10` 回归；
+源码运行：
+
+```powershell
+python -m beeoffice.beecmd --help
+```
+
+主要命令（完整用法见 `beecmd --help`）：
+
+- **表格**：`convert`（xlsx/xls/csv/json/md/html 互转）、`merge` 多表汇总、
+  `verify` 逐格对比、`clean` 表格清洗、`info` 检查工作表
+- **演示**：Markdown / PPTX → `.beshow`（PPTX 导入会报告损失清单）
+- **AI**：`ai summarize|polish|keywords|continue|extract|outline`（OpenAI 兼容端点；本地 Ollama 无需 Key）
+- **PDF**：`pdf-merge`、`pdf-split`、`pdf-extract`、`pdf-delete`、`pdf-encrypt`、
+  `pdf-watermark`、`pdf-text`、`pdf-images`（运行时使用 pypdf 栈）
+- **批量**：`batch jobs.json --audit audit.jsonl`（审计流水自动脱敏）
+
+独立 `beecmd.exe` 用 `python tools/build_cli.py` 构建，产物在
+`_ptmp/dist_cli/BeeOffice-beecmd-v0.5.0-windows.zip`。它**显式排除 Qt**，因此不支持
+`md → docx/pdf`；源码运行 `md → docx` 需要 PySide6，`md → pdf` 还需要可选依赖 WeasyPrint。
+PDF 工具、表格/AI/批处理路径不依赖 Qt。
+
+文档：[独立命令行包](docs/beecmd-独立命令行包.md)、[PDF 工具](docs/beecmd-PDF工具.md)、
+[批量流水线示例](docs/示例-beecmd批量流水线.md)。
+
+---
+
 ## 🚀 快速开始
 
 ### 环境要求
 
-- Windows 10/11（已验证）
+- Windows 10（已验证）；Windows 11 未验证
 - Python 3.11（已验证；requirements 中的 3.9+ 是历史下限，3.9/3.10 未验证）
 
 ### 从源码启动
@@ -158,6 +188,15 @@ python -m beeoffice.main
 ```
 
 开发/测试/打包依赖见 `requirements-dev.lock`（`pip install --require-hashes -r requirements-dev.lock`）。
+
+### 命令行示例
+
+```powershell
+python -m beeoffice.beecmd info 表.xlsx
+python -m beeoffice.beecmd convert 表.xlsx --to csv -o 表.csv
+python -m beeoffice.beecmd merge 1月.xlsx 2月.xlsx -o 汇总.xlsx
+python -m beeoffice.beecmd clean 脏数据.csv -o 清洗后.xlsx --plan plan.json
+```
 
 ---
 
@@ -180,11 +219,11 @@ python tools/sync_version.py
 ```
 
 - 测试通过时进程必须以 **0** 退出；退出码非 0 或测试摘要缺失即视为失败。
-- 2026-12-16 基线（Windows 11 / Python 3.11.9 / PySide6 6.12.0）：
-  `1819 passed, 2 skipped`，pytest 退出码 0，全仓行覆盖率 68.10%。以 CI 最近一次结果为准。
+- 2026-12-16 基线（Windows 10 / Python 3.11.9 / PySide6 6.12.0）：
+  `1924 passed, 3 skipped`，pytest 退出码 0，全仓行覆盖率 68.46%。以 CI 最近一次结果为准。
 - 当前只对 Windows runner 做正式门禁；测试进程退出时的 QtWebEngine 析构由
   `tests/conftest.py` 以 `pytest` 的退出状态结束进程，不改变通过/失败结论。
-- 核心逻辑模块要求 100% 行覆盖；全仓行覆盖率下限为 65%（2026-12-16 基线 68.10%），低于下限即失败。
+- 核心逻辑模块要求 100% 行覆盖；全仓行覆盖率下限为 65%（2026-12-16 基线 68.46%），低于下限即失败。
 
 ---
 
@@ -192,12 +231,14 @@ python tools/sync_version.py
 
 发布只能从 `release/5.10` 出，并且必须通过测试、覆盖率门禁与发布检查
 （`tools/release_check.py`、`tools/verify_release.py`）。产物为 **Unsigned Beta**，
-发布页须附 zip/安装器、`.sha256`、SBOM 与 Release Notes；不得称稳定版、LTS、GA 或“已签名”。
+发布页须附 zip/安装器、beecmd ZIP、`.sha256`、SBOM 与 Release Notes；不得称稳定版、LTS、GA 或“已签名”。
 
 - 完整版：包含蜜演（QtWebEngine）。
 - 精简版：不打包 QtWebEngine，其余模块保持可用（`BEEOFFICE_LITE=1`）。
 
 构建入口：`python beeoffice/build_release.py`；安装器：`python tools/build_installer.py`。
+命令行附件：`python tools/build_cli.py`（生成 `BeeOffice-beecmd-v0.5.0-windows.zip`，
+内含许可证与第三方声明，和 GUI 包一起作为独立资产发布）。
 
 ---
 
