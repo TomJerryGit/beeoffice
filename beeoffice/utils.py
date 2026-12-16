@@ -6,6 +6,7 @@ import json
 import uuid
 import platform
 import logging
+from contextlib import contextmanager
 from pathlib import Path
 from beeoffice.i18n import tr
 
@@ -158,3 +159,40 @@ def atomic_write_json(path, obj, indent: int = 2) -> bool:
         logging.error(f"JSON 序列化失败 {path}: {e}")
         return False
     return atomic_write_text(path, text)
+
+
+@contextmanager
+def atomic_replace(target):
+    """给“必须由第三方库按路径保存”的场景提供原子覆盖。
+
+    用法::
+
+        with atomic_replace(target) as tmp:
+            doc.save(str(tmp))          # 库只会看到临时路径
+
+    临时文件与目标同目录、同扩展名；正常退出后 os.replace，任何异常都删除临时
+    文件并继续抛出，目标文件保持原样。该函数由 beecmd 的表格清洗等命令行路径
+    使用，和主线的安全写入语义保持一致。
+    """
+    target = Path(target)
+    tmp_path = target.parent / (
+        f".{target.stem}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp{target.suffix}"
+    )
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # "x" 独占创建：名字带 pid+uuid，正常不会撞；撞了也应快速失败而不是覆盖
+        with open(tmp_path, "x", encoding="utf-8"):
+            pass
+        yield tmp_path
+        try:
+            with open(tmp_path, "rb") as f:
+                os.fsync(f.fileno())
+        except OSError:
+            pass
+        os.replace(tmp_path, target)
+    except BaseException:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise

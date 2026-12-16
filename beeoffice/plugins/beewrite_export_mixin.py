@@ -404,17 +404,22 @@ class ExportMixin:
     # ==================================================================
     # 导出 PDF
     # ==================================================================
-    def export_pdf(self):
-        """导出当前文档为 PDF"""
-        path, _ = QFileDialog.getSaveFileName(
-            self, tr("auto.beewrite_export_mixin.d58b0502", "导出 PDF"), tr("auto.beewrite_export_mixin.08799df9", "文档.pdf"), "PDF (*.pdf)"
-        )
-        if not path:
-            return
+    def export_pdf(self, path=None):
+        """导出当前文档为 PDF。
 
-        page_settings = self.get_page_settings()
+        path 非空时供 CLI/测试程序化调用：不弹保存对话框、不弹消息框，
+        成功返回 True、失败返回 False。GUI 调用仍使用无参形式。
+        """
+        programmatic = bool(path)
+        if not path:
+            path, _ = QFileDialog.getSaveFileName(
+                self, tr("auto.beewrite_export_mixin.d58b0502", "导出 PDF"), tr("auto.beewrite_export_mixin.08799df9", "文档.pdf"), "PDF (*.pdf)"
+            )
+            if not path:
+                return None
 
         try:
+            page_settings = self.get_page_settings()
             from beeoffice.plugins.bee_export import export_to_pdf
             content = self.get_rendered_content()
 
@@ -423,7 +428,10 @@ class ExportMixin:
                     content, page_settings
                 )
 
-            if export_to_pdf(content, path):
+            ok = bool(export_to_pdf(content, path))
+            if programmatic:
+                return ok
+            if ok:
                 QMessageBox.information(
                     self, tr("auto.beewrite_export_mixin.51991a5d", "成功"), tr("auto.beewrite_export_mixin.1a5cc4b0", "已保存:\n{path}").format(path=path)
                 )
@@ -431,7 +439,10 @@ class ExportMixin:
                 QMessageBox.warning(self, tr("auto.beewrite_export_mixin.3e3c8068", "失败"), tr("auto.beewrite_export_mixin.aee44226", "需要 WeasyPrint"))
         except Exception as e:
             logging.error(f"导出 PDF 失败: {e}")
+            if programmatic:
+                return False
             QMessageBox.warning(self, tr("auto.beewrite_export_mixin.67533812", "导出失败"), str(e))
+        return None
 
     def _apply_page_settings_to_content(self, content, page_settings):
         """把页面设置 + 水印 + 页码注入到 HTML 内容"""
