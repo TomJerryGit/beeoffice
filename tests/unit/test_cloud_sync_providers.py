@@ -92,6 +92,22 @@ def test_webdav_info_invalid_values():
     assert s.get_file_info("x") == (0, 0.0)
 
 
+def test_webdav_info_parses_http_date():
+    """真实 WebDAV 的 modified 是 RFC 1123 字符串；不能退化成 0。
+
+    同步引擎把 (size, mtime) 当远端签名；如果 mtime 恒为 0，
+    同尺寸内容变化会被当成"未变化"，永远不上传/下载。
+    """
+    s = make_webdav()
+    s._client.info = lambda path: {
+        "size": "12",
+        "modified": "Wed, 21 Oct 2015 07:28:00 GMT",
+    }
+    size, mtime = s.get_file_info("x")
+    assert size == 12
+    assert mtime == pytest.approx(1445412480.0)
+
+
 def test_google_helpers(monkeypatch):
     g = GoogleDriveStorage({"access_token": "tok"})
     assert g._headers()["Authorization"] == "Bearer tok"
