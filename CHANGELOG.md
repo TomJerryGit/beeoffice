@@ -10,6 +10,10 @@
 ## [Unreleased]
 
 ### 工程
+- 2026-12-16 远端 `main` 归档为 5.8.x legacy 线（tip 5.8.59，归档提交 `28d427c`，
+  完整历史保留；归档前的 `b57d676` 是 `release/5.10` 的祖先）。本地 v5.2.3 审计线
+  保留为 tag `legacy/main-5.2.3-audit` 与本地分支 `legacy/main-5.2.3-line`。
+  5.10.7 文档中把 main 记作 v5.2.3 的表述以本条为准。
 - tag 构建独立 `beecmd.exe` 后执行 `--version`/`--help` 启动冒烟，
   避免再次把“打包成功”当成“可启动”。
 - `windows-install-smoke` 新增独立的 `beecmd release asset smoke` job：下载已发布

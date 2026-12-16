@@ -19,7 +19,8 @@
 - **为谁做**：个人知识工作者、开发者、教师，以及希望文档默认不出本机的小团队。
 - **不做什么**：不做 Office 全量功能对标、企业协同、VBA/COM 生态，也不承诺“全格式兼容”。
 - **当前发布**：`release/5.10` 是唯一发布线；当前版本 v5.10.7-beta，Unsigned Beta。
-  `main`（v5.2.3）已冻结为 legacy 审计线，不再发布，参见 [docs/TAGS.md](docs/TAGS.md)。
+  远端 `main`（5.8.59）已归档为 legacy 线；v5.2.3 审计线另存为 tag
+  `legacy/main-5.2.3-audit`，均不再发布，参见 [docs/TAGS.md](docs/TAGS.md)。
 - **验证环境**：Windows 10 + Python 3.11；Windows 11 未验证。macOS/Linux 未验证，不承诺支持。
 - **验证缺口**：干净机安装/升级/卸载、Win11、72 小时稳定性、真实网盘/局域网、
   50–100 份真实语料和外部 Beta 仍未完成，按
@@ -174,7 +175,7 @@ PDF 工具、表格/AI/批处理路径不依赖 Qt。
 ### 从源码启动
 
 ```powershell
-# main 是冻结的 legacy 线；发布线请用 release/5.10
+# main 是归档的 5.8.x legacy 线；发布线请用 release/5.10
 git clone -b release/5.10 https://github.com/TomJerryGit/beeoffice.git
 cd beeoffice
 

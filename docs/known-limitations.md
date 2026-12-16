@@ -3,7 +3,8 @@
 > 本文件是发布门禁的一部分。每条限制必须能回答：现象、影响、当前规避方式、
 > 计划/状态。README、Release Notes 与本文冲突时，以本文、验证豁免和自动化测试为准。
 >
-> 基线：`release/5.10`，5.10.7-beta，Unsigned Beta。`main` 是冻结的 legacy 审计线。
+> 基线：`release/5.10`，5.10.7-beta，Unsigned Beta。远端 `main`（5.8.59）已归档为
+> legacy 线；v5.2.3 审计线另存为 tag `legacy/main-5.2.3-audit`。
 
 ---
 
