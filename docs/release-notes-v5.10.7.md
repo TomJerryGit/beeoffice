@@ -58,9 +58,14 @@ PDF 工具、表格、批处理、`.beshow` 与 AI 路径不依赖 Qt。
   Windows 上跳过 POSIX mode 检查。
 - 完整性验证结果与发布资产哈希由 CI `SHA256SUMS` 生成，本文件不预填。
 - `check_syntax.py`、`security_scan.py`、`sync_version.py` 通过；
-- `release_check.py` / `verify_release.py` 通过（Unsigned；安装器新鲜度通过）；
-- 独立 `beecmd.exe` 的 `--version`、表格转换/合并/校验/清洗、`.beshow`、AI 不可用
-  路径与 PDF 工具做冒烟（失败时如实退出，不假报成功）。
+- `release_check.py` 与 `verify_release.py` 在本地 5.10.7 构建通过（Unsigned；
+  安装器新鲜度、ZIP 内容与压缩包时间戳通过）；正式 tag 资产由 CI 重建并再次执行
+  `release_check.py`。
+- 独立 `beecmd.exe` 的 ZIP 内容、许可文件、SHA-256 与 README 已校验；源码 CLI 的
+  全部自动化测试通过。
+- 本机 DSH 沙箱无法运行 PyInstaller onefile 产物：解压临时目录被拒绝访问，同一沙箱
+  下的最小 hello onefile 也同样失败。因此**本轮未完成独立 exe 的启动冒烟**；
+  首次启动验收需在普通 Windows 环境或 CI 中完成。
 
 ## 验证豁免 / 未验证项
 
@@ -73,6 +78,8 @@ PDF 工具、表格、批处理、`.beshow` 与 AI 路径不依赖 Qt。
 - **外部 Beta（≥20 人）**：尚未完成。
 - **Windows Authenticode 签名**：无预算，不做；Unsigned 已接受。
 - **独立 beecmd.exe**：未在无 Python 的干净机器上做外部验收；其版本号独立于应用版本。
+- **独立 beecmd.exe 启动冒烟**：受本机沙箱对 PyInstaller onefile 解压的限制，本轮未完成；
+  ZIP/哈希/许可与源码测试已通过。
 - 插件仍无沙箱；Ed25519 签名可选未做。
 
 详见 [验证豁免](validation-waiver-2026-12-01.md) 与
