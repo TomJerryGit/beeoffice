@@ -7,6 +7,13 @@
 
 ---
 
+## [Unreleased]
+
+### 工程
+- `tests` workflow 的 `fast` 与 `full` 作业从自托管 runner 迁移到 GitHub-hosted
+  `windows-latest`：自托管 runner 多次因连接 GitHub 下载 action/checkout 超时导致
+  测试门禁无法启动。此改动不影响已发布的 `v5.10.8-beta` 资产，待下一次发布携带。
+
 ## [5.10.8] - 2026-12-16
 
 > 维护/发布收尾版本：应用代码与 5.10.7-beta 相同（仅版本号变化）；本版只纳入 CI 验证、

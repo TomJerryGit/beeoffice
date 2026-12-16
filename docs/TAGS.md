@@ -70,7 +70,7 @@ git merge-base legacy/main-5.2.3-audit release/5.10   # 应为空（独立历史
 git merge-base main release/5.10                       # 应存在；归档前 main 是发布线祖先
 git show main:beeoffice/__version__.py                 # 5.8.59（已归档）
 git show release/5.10:beeoffice/__version__.py          # 5.10.8
-git tag --points-at release/5.10                       # v5.10.8-beta
+git rev-parse v5.10.8-beta^{}                          # 5.10.8 发布提交；分支可继续前进
 git show legacy/main-5.2.3-audit --stat                # v5.2.3 审计线最终提交
 ```
 

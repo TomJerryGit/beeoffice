@@ -31,7 +31,8 @@ defaults:
 jobs:
   fast:
     name: 快速回归（语法/公式/安全）
-    runs-on: [self-hosted, Windows, X64]
+    # 2026-12-16：自托管 runner 连接 GitHub 抖动，门禁改由 GitHub-hosted Windows runner 运行。
+    runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - name: 自托管 Runner 配置 SSH
@@ -81,7 +82,7 @@ jobs:
 
   full:
     name: 全量测试（含 GUI，阻塞）
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - name: 自托管 Runner 配置 SSH
