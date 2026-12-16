@@ -50,6 +50,21 @@ jobs:
           $tag = "${{ steps.tag.outputs.tag }}"
           $dir = Join-Path $env:RUNNER_TEMP "beeoffice-download"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          # release: published 可能先于 tag-release 上传资产触发；先等安装包和
+          # 校验文件真正出现，避免首跑出现 "no assets to download"。
+          $deadline = (Get-Date).AddMinutes(15)
+          while ($true) {
+            $release = gh release view $tag --repo "${{ github.repository }}" --json assets | ConvertFrom-Json
+            $names = @($release.assets | ForEach-Object { $_.name })
+            $hasSetup = @($names | Where-Object { $_ -like "BeeOffice-Setup-*.exe" }).Count -gt 0
+            $hasSha = @($names | Where-Object { $_ -like "BeeOffice-Setup-*.exe.sha256" }).Count -gt 0
+            if ($hasSetup -and $hasSha) { break }
+            if ((Get-Date) -ge $deadline) {
+              throw "release assets not available after 15 minutes: $($names -join ', ')"
+            }
+            Write-Host "Waiting for installer assets..."
+            Start-Sleep -Seconds 15
+          }
           gh release download $tag `
             --repo "${{ github.repository }}" `
             --pattern "BeeOffice-Setup-*" `

@@ -79,6 +79,17 @@ jobs:
       - name: Build standalone beecmd
         run: python tools/build_cli.py
 
+      - name: Smoke standalone beecmd
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Join-Path $PWD "_ptmp\dist_cli\beecmd.exe"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "beecmd.exe missing" }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "beecmd --version failed ($LASTEXITCODE)" }
+          & $exe --help
+          if ($LASTEXITCODE -ne 0) { throw "beecmd --help failed ($LASTEXITCODE)" }
+
       - name: Release checks
         run: python tools/release_check.py --skip-coverage
 

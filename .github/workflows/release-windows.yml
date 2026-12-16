@@ -54,6 +54,17 @@ jobs:
       - name: 构建独立 beecmd
         run: python tools/build_cli.py
 
+      - name: 独立 beecmd 冒烟
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Join-Path $PWD "_ptmp\dist_cli\beecmd.exe"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "beecmd.exe missing" }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "beecmd --version failed ($LASTEXITCODE)" }
+          & $exe --help
+          if ($LASTEXITCODE -ne 0) { throw "beecmd --help failed ($LASTEXITCODE)" }
+
       - name: 发布检查（安全/哈希/ZIP/说明；Unsigned）
         run: python tools/release_check.py --skip-coverage
 
