@@ -340,16 +340,29 @@ def pytest_unconfigure(config):
     sys.stdout.flush()
     sys.stderr.flush()
     # Windows 上 os._exit 仍会走 CRT/DLL 卸载，QtWebEngine 线程可能在卸载中
-    # 访问违例；TerminateProcess 直接结束进程，绕过 Qt 析构。
+    # 访问违例；TerminateProcess 需要绕过 Python/CRT 析构。
+    #
+    # 注意：TerminateProcess 是**异步**的，调用返回不代表进程已经结束。
+    # 原先紧接着调用 os._exit 会在终止生效前再次进入 CRT 析构，出现偶发
+    # 0xC0000005（“1923 passed”却以访问违例退出）。成功后必须阻塞在当前
+    # 线程，不再执行任何 Python/Qt 清理，让系统完成终止。
     if sys.platform == "win32":
         import ctypes
+        import time
 
-        kernel32 = ctypes.windll.kernel32
-        kernel32.TerminateProcess(
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel32.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        kernel32.TerminateProcess.restype = ctypes.c_int
+        terminated = kernel32.TerminateProcess(
             kernel32.GetCurrentProcess(),
-            int(_QT_WEBENGINE_EXIT_STATUS),
+            int(_QT_WEBENGINE_EXIT_STATUS) & 0xFFFFFFFF,
         )
-    os._exit(_QT_WEBENGINE_EXIT_STATUS)
+        if terminated:
+            while True:
+                time.sleep(60)
+        # TerminateProcess 失败时才退回 os._exit（至少保留退出码）
+    os._exit(int(_QT_WEBENGINE_EXIT_STATUS))
 
 
 _QT_WEBENGINE_EXIT_STATUS = None
